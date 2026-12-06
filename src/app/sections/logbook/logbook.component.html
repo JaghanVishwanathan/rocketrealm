@@ -1,0 +1,27 @@
+<section id="logbook" style="scroll-margin-top:68px">
+  <div class="eyebrow">Every frame, newest first</div>
+  <div class="work-h" style="margin-top:14px"><h2 class="h2">Logbook</h2></div>
+  <div class="bar"><div class="bar-in">
+    <div class="tabs" role="tablist" aria-label="Category">
+      @for (t of store.tabs(); track t.name) {
+        <button class="tab" [class.on]="t.name === store.cat()" role="tab" [attr.aria-selected]="t.name === store.cat()" (click)="store.setCat(t.name)">{{ t.name }}<sup>{{ t.count }}</sup></button>
+      }
+    </div>
+    <span class="sep"></span>
+    <label class="sr" for="spotSel">Spot</label>
+    <select class="sel" id="spotSel" (change)="store.setSpot($any($event.target).value)">
+      @for (o of store.spotOpts(); track o.value) {
+        <option [value]="o.value" [selected]="o.value === store.spot()">{{ o.label }} ({{ o.count }})</option>
+      }
+    </select>
+    <label class="sr" for="q">Search</label>
+    <input class="search" id="q" type="search" placeholder="Search aircraft, reg, airline…" autocomplete="off" (input)="search($any($event.target).value)">
+    <div class="views">
+      <button [class.on]="store.view() === 'grid'" (click)="store.setView('grid')">Gallery</button>
+      <button [class.on]="store.view() === 'board'" (click)="store.setView('board')">Departure board</button>
+    </div>
+  </div></div>
+  <div class="result eyebrow"><span>{{ resultTxt() }}</span><span>NEWEST FIRST</span></div>
+  <div [hidden]="store.view() !== 'grid'"><app-gallery /></div>
+  @if (store.view() === 'board') { <app-departure-board /> }
+</section>

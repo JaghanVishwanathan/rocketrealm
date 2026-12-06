@@ -1,28 +1,32 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { HttpClientModule } from '@angular/common/http';
 import { RouterModule } from '@angular/router';
+import { routes } from './app.routes';
+import { SiteComponent } from './site/site.component';
+import { PhotoRouteComponent } from './site/photo-route.component';
 
 import { AppComponent } from './app.component';
-import { LandingPageComponent } from './landing-page/landing-page.component';
-import { ShowcaseComponent } from './showcase/showcase.component';
+import { InViewDirective } from './core/in-view.directive';
+import { HeaderComponent } from './sections/header/header.component';
+import { HeroComponent } from './sections/hero/hero.component';
+import { IntroComponent } from './sections/intro/intro.component';
+import { LogbookComponent } from './sections/logbook/logbook.component';
+import { GalleryComponent } from './sections/gallery/gallery.component';
+import { DepartureBoardComponent } from './sections/departure-board/departure-board.component';
+import { SpotsComponent } from './sections/spots/spots.component';
+import { LaunchWatchComponent } from './sections/launch-watch/launch-watch.component';
+import { AboutComponent } from './sections/about/about.component';
+import { SiteFooterComponent } from './sections/site-footer/site-footer.component';
+import { LightboxComponent } from './sections/lightbox/lightbox.component';
 
 @NgModule({
   declarations: [
-    AppComponent,
-    LandingPageComponent,
-    ShowcaseComponent
+    AppComponent, SiteComponent, PhotoRouteComponent, InViewDirective,
+    HeaderComponent, HeroComponent, IntroComponent, LogbookComponent, GalleryComponent, DepartureBoardComponent,
+    SpotsComponent, LaunchWatchComponent, AboutComponent, SiteFooterComponent, LightboxComponent
   ],
-  imports: [
-    BrowserModule,
-    BrowserAnimationsModule,
-    RouterModule.forRoot([
-      { path: '', component: LandingPageComponent },
-      { path: 'showcase', component: ShowcaseComponent },
-      { path: '**', redirectTo: '' }
-    ], { scrollPositionRestoration: 'enabled' })
-  ],
-  providers: [],
+  imports: [BrowserModule, HttpClientModule, RouterModule.forRoot(routes, { scrollPositionRestoration: 'disabled' })],
   bootstrap: [AppComponent]
 })
 export class AppModule { }

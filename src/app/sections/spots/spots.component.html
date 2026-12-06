@@ -1,0 +1,14 @@
+<section class="sec" id="spots" style="scroll-margin-top:68px">
+  <div class="eyebrow">Home spots</div>
+  <h2 class="h2" style="margin-top:14px">Spots</h2>
+  <div class="spots">
+    @for (s of spots(); track s.code) {
+      <button class="spot" [class.bare]="!s.cover" (click)="go(s.code)">
+        @if (s.cover) { <img [src]="full(s.cover)" alt="" loading="lazy"> }
+        <div><div class="icao" [attr.data-word]="s.code"></div>
+          <h3>{{ s.city }}</h3><div class="rw">{{ s.name }} · {{ s.rwy }}</div></div>
+        <div class="go"><span>{{ s.n ? s.n + ' photo' + (s.n > 1 ? 's' : '') : 'Photos coming soon' }}</span><span class="a">→</span></div>
+      </button>
+    }
+  </div>
+</section>

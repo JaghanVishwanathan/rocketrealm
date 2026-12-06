@@ -1,0 +1,13 @@
+<div class="board" #board>
+  <div class="board-top"><b>Departures</b><span class="clock" #clock></span></div>
+  <div class="brow bhead"><span class="h1">DATE</span><span>FRAME</span><span>TITLE</span><span class="h2c">AIRCRAFT</span><span class="h3">REG</span><span class="h4">OPERATOR</span><span class="h5">FROM</span><span>CLASS</span><span></span></div>
+  @for (p of rows(); track p.id; let i = $index) {
+    <a class="brow bitem" [routerLink]="['/photo', p.id]" [style.animation]="rm ? 'none' : 'flipRow .55s var(--ease) ' + (i * .045).toFixed(2) + 's both'">
+      <span class="h1">{{ fmtDate(p.date) }}</span><span class="w">{{ p.id }}</span><span>{{ p.title }}</span><span class="h2c">{{ p.ac || '—' }}</span><span class="h3">{{ p.reg || '—' }}</span><span class="h4">{{ p.op || '—' }}</span><span class="h5 w">{{ from(p) }}</span><span class="g">{{ p.cat }}</span><span class="a">→</span>
+      <img class="bth" [src]="thumb(p)" alt="" loading="lazy">
+    </a>
+  }
+  @if (!store.list().length) { <div class="empty">No departures match.</div> }
+  <div class="pager"><span>PAGE {{ pad(page() + 1) }} / {{ pad(pages()) }}</span>
+    <div><button [disabled]="!page()" (click)="go(-1)">← Earlier</button><button [disabled]="page() >= pages() - 1" (click)="go(1)">Later →</button></div></div>
+</div>

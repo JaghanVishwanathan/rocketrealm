@@ -1,11 +1,21 @@
+# One workflow for everything:
+#   1. if photos were uploaded into incoming/, resize them, add them to
+#      src/assets/data/photos.json and commit the result back to main
+#   2. build the Angular site and publish it to the gh-pages branch
+# (A push made with GITHUB_TOKEN does not start workflows again, so step 1 cannot loop.)
 name: Build and Deploy to gh-pages
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
   build-and-deploy:
@@ -13,6 +23,30 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Any new photos?
+        id: incoming
+        run: |
+          if find incoming -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.tif' -o -iname '*.tiff' \) | grep -q .; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Python
+        if: steps.incoming.outputs.found == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Add photos
+        if: steps.incoming.outputs.found == 'true'
+        run: |
+          pip install pillow
+          python tools/add_photos.py
+          git config user.name "rocketrealm-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A src/assets/photos src/assets/data incoming
+          git diff --cached --quiet || git commit -m "Add photos"
+          git push
 
       - name: Setup Node
         uses: actions/setup-node@v4

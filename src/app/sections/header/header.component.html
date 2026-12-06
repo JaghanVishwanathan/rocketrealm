@@ -1,0 +1,10 @@
+<header #hdr><div class="wrap"><nav>
+  <a class="logo" href="/" aria-label="RocketRealm home" (click)="go($event, 'top')" (mouseenter)="scramble()"><img src="assets/brand/mark.png" alt=""><span #logoTxt>ROCKETREALM</span></a>
+  <div class="links">
+    <a class="lnk hide" href="/" (click)="go($event, 'logbook')">Logbook</a>
+    <a class="lnk hide" href="/" (click)="go($event, 'spots')">Spots</a>
+    <a class="lnk hide" [href]="site.launchWatch">Launch Watch ↗</a>
+    <a class="lnk hide" href="/" (click)="go($event, 'about')">About</a>
+    <a class="ig" [href]="site.instagram">Instagram</a>
+  </div>
+</nav></div></header>
