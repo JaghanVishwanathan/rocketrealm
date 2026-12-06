@@ -1,0 +1,29 @@
+:host{display:block}
+.work-h{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.bar{position:sticky;top:68px;z-index:20;background:rgba(10,10,11,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-block:1px solid var(--line);margin:0 calc(var(--pad)*-1);padding:12px var(--pad)}
+.bar-in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap}
+.tab{height:40px;padding:0 14px;border:0;border-radius:999px;background:transparent;cursor:pointer;font-size:14px;font-weight:500;color:var(--mute);transition:color .2s,background .2s}
+.tab:hover{color:var(--ink)}
+.tab.on{background:var(--ink);color:var(--bg)}
+.tab sup{font:400 10px 'IBM Plex Mono',monospace;margin-left:3px;opacity:.7}
+.sep{width:1px;height:24px;background:var(--line2)}
+.sel{height:40px;padding:0 34px 0 14px;border:1px solid var(--line2);border-radius:999px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23ECECE6' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;appearance:none;-webkit-appearance:none;font-size:14px;cursor:pointer}
+.sel option{background:#151517}
+.search{flex:1 1 200px;max-width:320px;height:40px;padding:0 16px;border:1px solid var(--line2);border-radius:999px;background:transparent;font-size:14px;outline:none;transition:border-color .2s}
+.search:focus{border-color:var(--ink)}
+.search::placeholder{color:#76766F}
+.views{margin-left:auto;display:flex;gap:2px;padding:3px;border:1px solid var(--line2);border-radius:999px}
+.views button{height:34px;padding:0 14px;border:0;border-radius:999px;background:transparent;cursor:pointer;font-size:13px;font-weight:600;color:var(--mute)}
+.views button.on{background:var(--ink);color:var(--bg)}
+.result{padding:22px 0 18px;display:flex;justify-content:space-between;gap:16px}
+@media (max-width:900px){
+  .views{margin-left:0}
+  .sep{display:none}
+  .bar{position:static}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}
+  .tab{flex:none}
+  .sel{flex:1 1 140px}
+  .search{flex:1 1 100%;max-width:none;order:3}
+  .views{order:4}
+}

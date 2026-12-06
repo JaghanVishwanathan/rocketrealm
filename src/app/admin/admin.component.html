@@ -1,0 +1,129 @@
+<div class="adm">
+  <header class="top">
+    <div class="brand"><img src="assets/brand/mark.png" alt=""><b>ROCKETREALM</b><span class="eyebrow">Admin</span></div>
+    @if (auth() === 'ok') {
+      <div class="who"><span class="mono">&#64;{{ login() }}</span><a class="x" href="/" target="_blank" rel="noopener">View site ↗</a><button class="x" (click)="signOut()">Sign out</button></div>
+    }
+  </header>
+
+  @switch (auth()) {
+    @case ('checking') { <p class="note pad">Checking…</p> }
+
+    @case ('signedOut') {
+      <form class="card signin" (ngSubmit)="signIn()">
+        <h1>Sign in</h1>
+        <p class="note">Paste your GitHub access token. Only the site owner's token is accepted; it stays in this browser.</p>
+        <label class="sr" for="tok">GitHub token</label>
+        <input id="tok" class="in" type="password" name="token" [(ngModel)]="tokenInput" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+        @if (authError()) { <p class="err">{{ authError() }}</p> }
+        <button class="btn solid" type="submit" [disabled]="!tokenInput.trim()">Sign in</button>
+        <details class="help">
+          <summary>How do I get a token?</summary>
+          <ol>
+            <li>On GitHub: <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+            <li>Repository access: <b>Only select repositories → {{ gh.repoUrl.split('/').pop() }}</b>.</li>
+            <li>Permissions → Repository → <b>Contents: Read and write</b>. Pick an expiry (e.g. 1 year).</li>
+            <li>Generate, copy the token and paste it above.</li>
+          </ol>
+        </details>
+      </form>
+    }
+
+    @case ('ok') {
+      @if (loadError()) { <p class="err pad">{{ loadError() }} <button class="x" (click)="reload()">Retry</button></p> }
+
+      <!-- ===== upload ===== -->
+      <section class="sec-a">
+        <div class="eyebrow">New photos</div>
+        <label class="drop" [class.on]="dragging()" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+          <input type="file" accept="image/*" multiple (change)="addFiles($any($event.target).files); $any($event.target).value = ''">
+          <b>Drop photos here</b><span>or click to choose · JPEG straight from Lightroom, long edge 2400 px or more</span>
+          <span class="note">Date, camera and exposure are read from the photo. Title and keywords are read too, if you set them in Lightroom.</span>
+        </label>
+
+        @for (u of uploads(); track u.key) {
+          <article class="card up">
+            <div class="pv" [style.background]="u.proc?.c || '#141416'">
+              @if (u.proc) { <img [src]="u.proc.preview" alt=""> } @else if (u.status === 'processing') { <span class="note">Preparing…</span> }
+            </div>
+            <div class="body">
+              <div class="row-h"><span class="mono name">{{ u.name }}</span><button class="x" (click)="removeUpload(u)">Remove</button></div>
+              @if (u.status === 'error') { <p class="err">{{ u.error }}</p> }
+              @if (u.dupOf) { <p class="err">Already on the site as {{ u.dupOf }}. It will be skipped.</p> }
+              @if (u.status === 'ready' && !u.dupOf) {
+                <ng-container *ngTemplateOutlet="form; context: { $implicit: u.draft, k: 'u' + u.key }" />
+                <p class="mono meta">{{ u.proc!.w }}×{{ u.proc!.h }} · {{ u.proc!.camera || 'no camera data' }}{{ u.proc!.exposure ? ' · ' + u.proc!.exposure : '' }}</p>
+              }
+            </div>
+          </article>
+        }
+      </section>
+
+      <!-- ===== library ===== -->
+      <section class="sec-a">
+        <div class="lib-h"><div class="eyebrow">On the site · {{ photos().length }} photos</div>
+          <input class="in search" type="search" [(ngModel)]="q" placeholder="Search id, title, aircraft…" aria-label="Search photos"></div>
+        <div class="lib">
+          @for (p of library(); track p.id) {
+            <div class="item" [class.del]="deletes().has(p.id)" [class.open]="editing() === p.id">
+              <div class="line">
+                <img class="th" [src]="thumb(p)" alt="" loading="lazy" [style.background]="p.c">
+                <span class="mono id">{{ p.id }}</span>
+                <span class="t">{{ view(p).title }}<i>{{ view(p).cat }}{{ view(p).spot ? ' · ' + view(p).spot : '' }}</i></span>
+                @if (isEdited(p)) { <span class="tag">edited</span> }
+                @if (deletes().has(p.id)) { <span class="tag red">will be deleted</span> }
+                <button class="star" [class.on]="view(p).featured" (click)="toggleFeatured(p)" [attr.aria-pressed]="view(p).featured" [title]="view(p).featured ? 'In the opening slideshow' : 'Not in the slideshow'" aria-label="Featured">★</button>
+                <button class="x" (click)="toggleEdit(p)">{{ editing() === p.id ? 'Done' : 'Edit' }}</button>
+                @if (deletes().has(p.id)) { <button class="x" (click)="toggleDelete(p.id)">Undo</button> }
+                @else if (confirmDel() === p.id) { <button class="x red" (click)="toggleDelete(p.id)">Delete {{ p.id }}?</button><button class="x" (click)="confirmDel.set(null)">Keep</button> }
+                @else { <button class="x" (click)="askDelete(p.id)">Delete</button> }
+              </div>
+              @if (editing() === p.id) {
+                <div class="edit">
+                  <ng-container *ngTemplateOutlet="form; context: { $implicit: edits()[p.id], k: p.id }" />
+                  @if (isEdited(p)) { <button class="x" (click)="revert(p)">Revert changes</button> }
+                </div>
+              }
+            </div>
+          } @empty { <p class="note">No photos match.</p> }
+        </div>
+      </section>
+
+      <!-- ===== publish bar ===== -->
+      <div class="pub" [class.show]="pending() || busy() || result() || publishError()">
+        <div class="pub-in">
+          <div>
+            @if (busy()) { <b>{{ progress() }}</b> }
+            @else if (result()) { <b>Published{{ result()!.ids.length ? ' ' + result()!.ids.join(', ') : '' }}.</b> <span class="note">The site updates in about 2 minutes. <a class="lnk" [href]="gh.repoUrl + '/actions'" target="_blank" rel="noopener">Watch progress ↗</a></span> }
+            @else if (publishError()) { <span class="err">{{ publishError() }}</span> }
+            @else {
+              <b>{{ readyUploads().length }} new · {{ editedIds().length }} edited · {{ deletes().size }} deleted</b>
+              @if (blocked()) { <span class="note">{{ blocked() }}</span> }
+            }
+          </div>
+          <div class="pub-b">
+            @if (result()) { <button class="x" (click)="result.set(null)">OK</button> }
+            <button class="btn solid" (click)="publish()" [disabled]="busy() || !pending() || !!blocked()">Publish</button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<!-- the details form, shared by new uploads and edits -->
+<ng-template #form let-d let-k="k">
+  <div class="f">
+    <label class="w2"><span>Title *</span><input class="in" [(ngModel)]="d.title" [attr.name]="k + 'title'" [class.bad]="!d.title.trim()"></label>
+    <label><span>Category *</span><input class="in" [(ngModel)]="d.cat" [attr.name]="k + 'cat'" [attr.list]="k + 'cats'" [class.bad]="!d.cat.trim()" placeholder="Airshows…">
+      <datalist [id]="k + 'cats'">@for (c of categories(); track c) { <option [value]="c"></option> }</datalist></label>
+    <label><span>Spot</span>
+      <select class="in" [(ngModel)]="d.spot" [attr.name]="k + 'spot'"><option value="">Elsewhere</option>@for (s of spots; track s.code) { <option [value]="s.code">{{ s.label }}</option> }</select></label>
+    @if (!d.spot) { <label><span>Place</span><input class="in" [(ngModel)]="d.place" [attr.name]="k + 'place'" placeholder="Aero India, Bengaluru"></label> }
+    <label><span>Aircraft</span><input class="in" [(ngModel)]="d.ac" [attr.name]="k + 'ac'" placeholder="A350-1000"></label>
+    <label><span>Registration</span><input class="in" [(ngModel)]="d.reg" [attr.name]="k + 'reg'" placeholder="A6-EOE"></label>
+    <label><span>Operator</span><input class="in" [(ngModel)]="d.op" [attr.name]="k + 'op'" placeholder="Emirates"></label>
+    <label><span>Date taken</span><input class="in" type="date" [(ngModel)]="d.date" [attr.name]="k + 'date'"></label>
+    <label class="chk"><input type="checkbox" [(ngModel)]="d.featured" [attr.name]="k + 'feat'"><span>Show in the opening slideshow</span></label>
+  </div>
+</ng-template>

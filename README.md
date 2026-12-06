@@ -1,121 +1,94 @@
-# RocketRealm - Aviation Photography by Jaghan
+# RocketRealm
 
-A minimal, timeless Angular portfolio showcasing aviation photography with a cinematic landing page and immersive showcase experience.
+Aviation photography by Jaghan Vishwanathan, at **rocketrealm.jaghan.com**. It's an Angular site that stays fast with hundreds of photos and needs no database.
 
-## Features
+```
+src/app/site.config.ts      settings: links, email, categories, spots, page sizes
+src/app/sections/           one component per page section (hero, logbook, spots…)
+src/app/core/               photo data store, split-flap engine, helpers
+src/assets/data/photos.json the photo list (written by the script, editable by hand)
+src/assets/photos/thumb/    small versions for the gallery (640px tall)
+src/assets/photos/full/     large versions for the viewer (2400px)
+src/assets/brand/           logo, mark, favicon
+incoming/                   drop new photos here
+tools/add_photos.py         turns incoming photos into site photos
+.github/workflows/deploy.yml  adds new photos, builds and publishes the site
+BUILD.md                    design and build spec
+```
 
-### Landing Page
-- Fullscreen background images with Ken Burns effect (slow zoom)
-- Automatic image rotation every 5 seconds with smooth crossfade
-- Subtle grain overlay for cinematic feel
-- Center-aligned typography
-- Scroll down to enter showcase
+## Adding photos: the admin dashboard
 
-### Showcase
-- Vertical scroll layout with one image per "moment"
-- Large margins and breathing space
-- Dark background always visible around images
-- Metadata display (location, date, aircraft) below each image
-- Hover effects: images fade up, metadata brightens
-- Fullscreen lightbox on image click with keyboard navigation (arrow keys, ESC)
-- Navigation bar that hides on scroll down, shows on scroll up
-- Floating Instagram icon with pulsing animation
+The easiest way. It works from any browser, no software needed.
 
-## Setup
+1. Open your **secret admin address** (`https://rocketrealm.jaghan.com/<your-secret-path>`). It isn't linked anywhere and isn't written in this repo; keep it to yourself.
+2. **First time on a device:** paste a GitHub token (see below) and press *Sign in*. Only a token from your own GitHub account with write access to this repo is accepted. It's remembered in that browser until you press *Sign out*.
+3. **Drop your edited JPEGs** (several at once is fine). Each photo is resized in the browser, and GPS and other EXIF data are removed. The date, camera, lens and exposure fill in automatically, plus the title and keywords if you set them in Lightroom.
+4. Fill in the **title** and **category** (required). Optionally add the spot (EDDF / VOMM, or a place), aircraft, registration, operator, and "show in the opening slideshow".
+5. Further down, under **On the site**, you can edit any photo's details, toggle ★ (opening slideshow) or delete a photo.
+6. Press **Publish**. Everything goes to GitHub as one change, and the site updates about 2 minutes later.
 
-### Prerequisites
-- Node.js (v18 or higher)
-- npm or yarn
+**Getting the GitHub token (once):** GitHub → *Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token*:
+- Repository access: *Only select repositories →* `rocketrealm`
+- Permissions → Repository permissions → **Contents: Read and write**
+- Pick an expiry, generate, copy the token and paste it into the admin page.
 
-### Installation
+**Changing the secret address:** run `node tools/admin-path.mjs <new-path>`, then put the printed hash in `admin.pathHash` in `src/app/site.config.ts`. Only the hash is stored, never the address itself.
 
-1. Install dependencies:
-```bash
+## Alternative: Lightroom tags + `incoming/`
+
+### 1. Tag them in Lightroom (once per photo, while you edit)
+
+| Lightroom field | Used for | Example |
+|---|---|---|
+| Title | Photo title | `Rotation off 07` |
+| Keywords | Category | `Launches`, `Airshows`, `Military` or `Civil` |
+| Keywords | Spot | `EDDF`, `VOMM` (or `place:Aero India` for anywhere else) |
+| Keywords | Aircraft / reg / operator | `ac:A350-1000` `reg:A6-EOE` `op:Emirates` |
+| Keywords | Show in the opening slideshow | `featured` |
+
+Date, camera, lens and exposure are read from the photo itself. GPS and other EXIF data are removed before anything goes online.
+
+Tip: make a Lightroom keyword set with `EDDF`, `VOMM`, `Launches`, `Airshows`, `Military`, `Civil` and `featured`, so tagging takes one click.
+
+No Lightroom? Put a `photos.csv` in `incoming/` instead, with the columns
+`file,title,ac,reg,op,cat,spot,place,date,featured` (one row per file name).
+
+### 2. Export and upload
+
+Export JPEGs (long edge 2400px or more, sRGB, all metadata included), then upload them one of two ways.
+
+**A. From the browser (no software):** on github.com, open the repo → `incoming/` → *Add file → Upload files* → drag the photos in → *Commit changes* to `main`.
+The deploy workflow resizes the photos, gives each one a frame number, updates `photos.json`, commits that back, then builds and publishes the site. Check its progress in the **Actions** tab; the site updates about 2–3 minutes later.
+
+**B. From your computer:**
+
+```
+pip install pillow          # first time only
+python tools/add_photos.py
+npm start                   # preview at http://localhost:4200
+```
+
+Then commit and push.
+
+Each new photo gets the next frame number (RR0017, RR0018 …) and appears at the top of the gallery and the departure board (newest first, by the date it was taken).
+
+### Fixing a photo later
+
+Use the admin dashboard, or edit `src/assets/data/photos.json` (on github.com, use the pencil icon) to change the title, aircraft, category, spot and so on. To remove a photo, delete its line and its two files in `src/assets/photos/`.
+
+## Development
+
+```
 npm install
+npm start          # dev server on http://localhost:4200
+npm run build      # production build in dist/rocketrealm (+ photo pages and 404.html)
 ```
 
-2. Add your photography images to `src/assets/photos/`:
-   - Landing page images: `landing-1.jpg`, `landing-2.jpg`, `landing-3.jpg`, `landing-4.jpg`
-   - Showcase images: `photo-1.jpg`, `photo-2.jpg`, etc.
+## Hosting
 
-3. Update image data in `src/app/showcase/showcase.component.ts`:
-   Edit the `images` array in `ngOnInit()` to match your actual image files and add metadata:
-   ```typescript
-   this.images = [
-     {
-       src: 'assets/photos/photo-1.jpg',
-       location: 'Your Location',
-       date: '2024-01-15',
-       aircraft: 'Aircraft Type'
-     },
-     // ... more images
-   ];
-   ```
+Every push to `main` builds the site and publishes `dist/rocketrealm` to the `gh-pages` branch (GitHub Pages, custom domain from `src/CNAME`).
+Each photo takes about 350 KB for both sizes, so 500 photos come to about 175 MB, which GitHub handles fine. Past a few thousand photos, move the photos to Cloudflare R2 and change the two path helpers `thumb()` and `full()` in `src/app/core/photo.ts`.
 
-4. Update landing page images in `src/app/landing-page/landing-page.component.ts`:
-   Edit the `images` array in `ngOnInit()` to match your landing page images.
+## Settings
 
-5. Customize Instagram link and other external links:
-   - Update Instagram URL in `src/app/showcase/showcase.component.html` (search for `instagram.com/jaghan`)
-   - Update jaghan.com link in the same file
-
-### Development
-
-Run the development server:
-```bash
-npm start
-```
-
-Navigate to `http://localhost:4200/`
-
-### Build
-
-Build for production:
-```bash
-npm run build
-```
-
-The build artifacts will be stored in the `dist/rocketrealm/` directory.
-
-## Project Structure
-
-```
-src/
-├── app/
-│   ├── landing-page/          # Landing page component
-│   ├── showcase/              # Showcase component
-│   ├── app.component.ts       # Root component
-│   └── app.module.ts          # App module with routing
-├── assets/
-│   └── photos/                # Place your images here
-├── styles.css                 # Global styles with grain overlay
-└── index.html                 # Main HTML file
-```
-
-## Customization
-
-### Landing Page Images
-Edit `src/app/landing-page/landing-page.component.ts` and update the `images` array.
-
-### Showcase Images & Metadata
-Edit `src/app/showcase/showcase.component.ts` and update the `images` array with your image data.
-
-### Styling
-- Global styles: `src/styles.css`
-- Landing page styles: `src/app/landing-page/landing-page.component.css`
-- Showcase styles: `src/app/showcase/showcase.component.css`
-
-### Typography
-The project uses `Courier New` monospace font for a timeless, technical aesthetic. Modify font families in the component CSS files to change typography.
-
-## Browser Support
-
-Modern browsers with ES6+ support:
-- Chrome (latest)
-- Firefox (latest)
-- Safari (latest)
-- Edge (latest)
-
-## License
-
-Private project - All rights reserved
+Links, email, categories, spots and page sizes are in `src/app/site.config.ts`.

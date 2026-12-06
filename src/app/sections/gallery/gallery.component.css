@@ -1,0 +1,14 @@
+:host{display:block}
+.jg{display:flex;flex-wrap:wrap;gap:8px}
+.ph{position:relative;flex:none;overflow:hidden;border-radius:3px;cursor:zoom-in;opacity:0;transform:translateY(24px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.ph.in{opacity:1;transform:none}
+.ph img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s,transform 1.2s var(--ease)}
+.ph img.ok{opacity:1}
+.ph:hover img{transform:scale(1.045)}
+.ov{position:absolute;inset:auto 0 0 0;padding:40px 14px 12px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.75));display:flex;justify-content:space-between;align-items:flex-end;gap:12px;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .45s var(--ease)}
+.ph:hover .ov,.ph:focus-visible .ov{opacity:1;transform:none}
+.ov b{display:block;font-size:15px;font-weight:600}
+.ov i{display:block;font:normal 400 11px 'IBM Plex Mono',monospace;color:#CFCFC8;text-transform:uppercase;margin-top:3px}
+.ov em{font:normal 500 11px 'IBM Plex Mono',monospace;color:var(--amber);white-space:nowrap}
+.empty{width:100%}
+.more{display:flex;justify-content:center;padding:40px 0 0}

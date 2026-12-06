@@ -1,0 +1,21 @@
+<div class="lb" [class.open]="!!p()" role="dialog" aria-modal="true" aria-label="Photo" (touchstart)="tx = $event.touches[0].clientX" (touchend)="swipe($event)">
+  @if (p(); as ph) {
+    <div class="lb-stage">
+      <img [src]="full(ph)" [alt]="ph.title" [style.opacity]="loadedSrc() === full(ph) ? 1 : .2" (load)="loadedSrc.set($any($event.target).getAttribute('src'))">
+      <button class="lb-nav" style="left:24px" aria-label="Previous photo" (click)="store.step(-1)">←</button>
+      <button class="lb-nav" style="right:24px" aria-label="Next photo" (click)="store.step(1)">→</button>
+    </div>
+    <aside class="lb-side">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <span class="mono" style="font-size:13px;color:var(--amber)">{{ ph.id }}</span>
+        <div style="display:flex;gap:6px"><button class="x" (click)="copy()">{{ copyTxt() }}</button><button class="x" (click)="store.close()">Close ✕</button></div>
+      </div>
+      <span class="eyebrow">{{ ph.cat }}</span>
+      <h2>{{ ph.title }}</h2>
+      <dl class="dl">
+        @for (r of details(); track r[0]) { <dt>{{ r[0] }}</dt><dd>{{ r[1] }}</dd> }
+      </dl>
+      <span class="eyebrow" style="margin-top:auto">{{ pos() }}</span>
+    </aside>
+  }
+</div>

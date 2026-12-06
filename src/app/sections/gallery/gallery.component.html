@@ -1,0 +1,15 @@
+<div class="jg" #box>
+  @for (t of sized(); track t.p.id) {
+    <a class="ph" [routerLink]="['/photo', t.p.id]" [style.width.px]="t.w" [style.height.px]="t.h" [style.background]="t.p.c || '#141416'"
+       inView inViewMargin="0px 0px -5% 0px" inViewClass="in">
+      <img [src]="thumb(t.p)" [alt]="t.p.title" loading="lazy" decoding="async" (load)="$any($event.target).classList.add('ok')">
+      <span class="ov"><span><b>{{ t.p.title }}</b><i>{{ sub(t.p) || t.p.cat }}</i></span><em>{{ t.p.id }}</em></span>
+    </a>
+  }
+  @if (loaded() && !store.list().length) { <div class="empty">Nothing here yet. Try another category or spot.</div> }
+</div>
+<div class="more">
+  @if (left() > 0) {
+    <button class="btn" (click)="store.loadMore()" inView inViewMargin="600px" [inViewKey]="store.shown()" (inView)="store.loadMore()">Load {{ nextBatch() }} more · {{ left() }} left</button>
+  }
+</div>
