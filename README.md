@@ -8,6 +8,7 @@ src/app/sections/           one component per page section (hero, logbook, spots
 src/app/core/               photo data store, split-flap engine, helpers
 src/assets/data/photos.json the photo list (written by the script, editable by hand)
 src/assets/photos/thumb/    small versions for the gallery (640px tall)
+src/assets/photos/mid/      medium versions for phones and backgrounds (1200px)
 src/assets/photos/full/     large versions for the viewer (2400px)
 src/assets/brand/           logo, mark, favicon
 incoming/                   drop new photos here
@@ -23,8 +24,10 @@ The easiest way. It works from any browser, no software needed.
 1. Open your **secret admin address** (`https://rocketrealm.jaghan.com/<your-secret-path>`). It isn't linked anywhere and isn't written in this repo; keep it to yourself.
 2. **First time on a device:** paste a GitHub token (see below) and press *Sign in*. Only a token from your own GitHub account with write access to this repo is accepted. It's remembered in that browser until you press *Sign out*.
 3. **Drop your edited JPEGs** (several at once is fine). Each photo is resized in the browser, and GPS and other EXIF data are removed. The date, camera, lens and exposure fill in automatically, plus the title and keywords if you set them in Lightroom.
-4. Fill in the **title** and **category** (required). Optionally add the spot (EDDF / VOMM, or a place), aircraft, registration, operator, and "show in the opening slideshow".
-5. Further down, under **On the site**, you can edit any photo's details, toggle ★ (opening slideshow) or delete a photo.
+4. Fill in the **title** and **category** (required). Optionally add the spot (EDDF / VOMM, or a place), aircraft, registration, operator, a one-line story, and the opening slideshow (see below).
+5. Further down, under **On the site**, you can edit any photo's details, switch it into the opening slideshow with **Web** / **Phone**, or delete a photo.
+
+**Opening slideshow:** web and phone each have their own picks (up to 6, newest first), shown in the *Opening slideshow* section. In a photo's form, switch on Web and/or Phone, then **drag inside the preview** (or use the 3×3 grid or arrow keys) to choose what stays in frame on that screen. The preview shows where the ROCKET REALM title sits. With no phone picks, phones show the web picks.
 6. Press **Publish**. Everything goes to GitHub as one change, and the site updates about 2 minutes later.
 
 **Getting the GitHub token (once):** GitHub → *Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token*:
@@ -44,21 +47,22 @@ The easiest way. It works from any browser, no software needed.
 | Keywords | Category | `Launches`, `Airshows`, `Military` or `Civil` |
 | Keywords | Spot | `EDDF`, `VOMM` (or `place:Aero India` for anywhere else) |
 | Keywords | Aircraft / reg / operator | `ac:A350-1000` `reg:A6-EOE` `op:Emirates` |
-| Keywords | Show in the opening slideshow | `featured` |
+| Keywords | Show in the opening slideshow | `featured` (web and phone), or `featured:web` / `featured:phone` |
+| Caption | Story line in the photo viewer | `First light on the A350` |
 
 Date, camera, lens and exposure are read from the photo itself. GPS and other EXIF data are removed before anything goes online.
 
 Tip: make a Lightroom keyword set with `EDDF`, `VOMM`, `Launches`, `Airshows`, `Military`, `Civil` and `featured`, so tagging takes one click.
 
 No Lightroom? Put a `photos.csv` in `incoming/` instead, with the columns
-`file,title,ac,reg,op,cat,spot,place,date,featured` (one row per file name).
+`file,title,story,ac,reg,op,cat,spot,place,date,featured` (one row per file name; `featured` is `yes`, `web` or `phone`).
 
 ### 2. Export and upload
 
 Export JPEGs (long edge 2400px or more, sRGB, all metadata included), then upload them one of two ways.
 
 **A. From the browser (no software):** on github.com, open the repo → `incoming/` → *Add file → Upload files* → drag the photos in → *Commit changes* to `main`.
-The deploy workflow resizes the photos, gives each one a frame number, updates `photos.json`, commits that back, then builds and publishes the site. Check its progress in the **Actions** tab; the site updates about 2–3 minutes later.
+The deploy workflow resizes the photos, gives each one a frame number, updates `photos.json`, commits that back, then builds and publishes the site. Check its progress in the **Actions** tab; the site updates about 2 to 3 minutes later.
 
 **B. From your computer:**
 

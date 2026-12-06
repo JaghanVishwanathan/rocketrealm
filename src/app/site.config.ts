@@ -4,14 +4,14 @@ export interface SpotInfo { city: string; name: string; rwy: string; }
 export const SITE = {
   instagram: 'https://www.instagram.com/rocketrealm',
   email: 'mailto:jaghan2001@gmail.com',             // prints & licensing
-  launchWatch: 'https://missionwatch.jaghan.com/',
+  missionWatch: 'https://missionwatch.jaghan.com/',
   about: 'https://jaghan.com',
   categories: ['Launches', 'Airshows', 'Military', 'Civil'],   // order of the tabs
   spots: {
     EDDF: { city: 'Frankfurt', name: 'Frankfurt am Main', rwy: 'RWY 07C/25C · 07L/25R · 07R/25L · 18' },
     VOMM: { city: 'Chennai', name: 'Chennai International', rwy: 'RWY 07/25 · 12/30' }
   } as Record<string, SpotInfo>,
-  launchBackground: 'RR0008',   // photo id behind the Launch Watch panel
+  missionWatchImage: 'assets/brand/missionwatch',   // background of the MissionWatch panel (.jpg 2400px, -mid.jpg 1200px)
   perPage: 40,                  // photos loaded at a time in the gallery
   boardPerPage: 18,             // rows per page on the departure board
   data: 'assets/data/photos.json',

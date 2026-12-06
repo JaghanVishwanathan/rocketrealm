@@ -1,10 +1,25 @@
 <header #hdr><div class="wrap"><nav>
-  <a class="logo" href="/" aria-label="RocketRealm home" (click)="go($event, 'top')" (mouseenter)="scramble()"><img src="assets/brand/mark.png" alt=""><span #logoTxt>ROCKETREALM</span></a>
+  <a class="logo" href="/" aria-label="RocketRealm home" (click)="go($event, 'top')" (mouseenter)="scramble()"><img src="assets/brand/mark.png" alt="RocketRealm"><span #logoTxt>ROCKETREALM</span></a>
   <div class="links">
     <a class="lnk hide" href="/" (click)="go($event, 'logbook')">Logbook</a>
     <a class="lnk hide" href="/" (click)="go($event, 'spots')">Spots</a>
-    <a class="lnk hide" [href]="site.launchWatch">Launch Watch ↗</a>
+    <a class="lnk hide" [href]="site.missionWatch" target="_blank" rel="noopener">MissionWatch ↗</a>
     <a class="lnk hide" href="/" (click)="go($event, 'about')">About</a>
-    <a class="ig" [href]="site.instagram">Instagram</a>
+    <a class="ig" [href]="site.instagram" target="_blank" rel="noopener">Instagram</a>
+    <button class="menu-btn" type="button" (click)="toggleMenu(true)" aria-haspopup="dialog" [attr.aria-expanded]="menu()" aria-label="Open menu"><i></i><i></i></button>
   </div>
 </nav></div></header>
+
+<div class="sheet" [class.open]="menu()" role="dialog" aria-modal="true" aria-label="Menu" [attr.inert]="menu() ? null : ''">
+  <div class="sheet-top wrap">
+    <span class="logo"><img src="assets/brand/mark.png" alt="RocketRealm"><span>ROCKETREALM</span></span>
+    <button class="close" type="button" (click)="toggleMenu(false)" aria-label="Close menu">Close ✕</button>
+  </div>
+  <nav class="sheet-links wrap" aria-label="Sections">
+    <a href="/" (click)="go($event, 'logbook')"><span class="n">01</span>Logbook</a>
+    <a href="/" (click)="go($event, 'spots')"><span class="n">02</span>Spots</a>
+    <a href="/" (click)="go($event, 'about')"><span class="n">03</span>About</a>
+    <a [href]="site.missionWatch" target="_blank" rel="noopener" (click)="toggleMenu(false)"><span class="n">04</span>MissionWatch ↗</a>
+    <a [href]="site.instagram" target="_blank" rel="noopener" (click)="toggleMenu(false)"><span class="n">05</span>Instagram ↗</a>
+  </nav>
+</div>

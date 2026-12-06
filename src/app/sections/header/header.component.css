@@ -7,3 +7,25 @@ nav{height:68px;display:flex;align-items:center;justify-content:space-between;ga
 .ig{height:40px;padding:0 16px;display:inline-flex;align-items:center;border:1px solid rgba(236,236,230,.35);border-radius:999px;transition:background .25s,color .25s}
 .ig:hover{background:var(--ink);color:var(--bg)}
 @media (max-width:900px){.links .hide{display:none}}
+
+/* phone menu */
+.menu-btn{display:none;width:44px;height:40px;border:1px solid rgba(236,236,230,.35);border-radius:999px;background:transparent;cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.menu-btn i{display:block;width:16px;height:1.5px;background:var(--ink)}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(10,10,11,.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .3s var(--ease),visibility 0s .3s}
+.sheet.open{opacity:1;visibility:visible;transition:opacity .3s var(--ease)}
+.sheet-top{height:68px;display:flex;align-items:center;justify-content:space-between;width:100%}
+.close{height:40px;padding:0 16px;border:1px solid rgba(236,236,230,.35);border-radius:999px;background:transparent;cursor:pointer;font-size:14px;font-weight:500}
+.sheet-links{display:flex;flex-direction:column;margin-top:24px;width:100%}
+.sheet-links a{display:flex;align-items:baseline;gap:16px;padding:18px 0;border-bottom:1px solid var(--line);font-size:clamp(30px,8vw,44px);font-weight:700;font-stretch:125%;letter-spacing:-.02em;transform:translateY(12px);opacity:0;transition:transform .5s var(--ease),opacity .5s var(--ease)}
+.sheet.open .sheet-links a{transform:none;opacity:1}
+.sheet.open .sheet-links a:nth-child(2){transition-delay:.04s}
+.sheet.open .sheet-links a:nth-child(3){transition-delay:.08s}
+.sheet.open .sheet-links a:nth-child(4){transition-delay:.12s}
+.sheet.open .sheet-links a:nth-child(5){transition-delay:.16s}
+.sheet-links .n{font:500 12px 'IBM Plex Mono',monospace;color:var(--amber);letter-spacing:.1em}
+@media (max-width:900px){
+  .links{gap:10px}
+  .menu-btn{display:inline-flex}
+  .ig{display:none}
+}
+@media (min-width:901px){.sheet{display:none}}

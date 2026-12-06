@@ -10,7 +10,7 @@ import { Component } from '@angular/core';
   <app-intro />
   <app-logbook />
   <app-spots />
-  <app-launch-watch />
+  <app-mission-watch />
   <app-about />
 </main>
 <app-site-footer />

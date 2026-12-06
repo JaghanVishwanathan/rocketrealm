@@ -10,24 +10,28 @@ const floor1 = (x: number) => Math.floor(x * 10) / 10;
 /**
  * Justified rows. Add photos to a row until sum(w/h) * target + gaps >= container width,
  * then the row height is (W - gaps) / sum. The last row keeps the target height if stretching
- * would make it more than 1.25x the target. Sizes are floored to 0.1px so the flex-wrap
- * container breaks lines exactly where the rows end.
+ * would make it more than 1.25x the target; the space left after it is returned as `fill`.
+ * Sizes are floored to 0.1px so the flex-wrap container breaks lines exactly where the rows end.
  */
-function justify(items: Photo[], W: number): Sized[] {
-  if (!W) return [];
+function justify(items: Photo[], W: number): { tiles: Sized[]; fill: { w: number; h: number } | null } {
+  if (!W) return { tiles: [], fill: null };
   const target = W < 600 ? 180 : W < 1100 ? 260 : 330;
   const out: Sized[] = [];
-  let row: Photo[] = [], sum = 0;
+  let row: Photo[] = [], sum = 0, fill: { w: number; h: number } | null = null;
   const flush = (last: boolean) => {
     if (!row.length) return;
     let h = (W - GAP * (row.length - 1)) / sum;
     if (last && h > target * 1.25) h = target;
     row.forEach(p => out.push({ p, w: floor1(p.w / p.h * h), h: floor1(h) }));
+    if (last) {
+      const used = row.reduce((s, p) => s + floor1(p.w / p.h * h), 0) + GAP * row.length;
+      if (W - used >= 160) fill = { w: floor1(W - used), h: floor1(h) };
+    }
     row = []; sum = 0;
   };
   items.forEach(p => { row.push(p); sum += p.w / p.h; if (sum * target + GAP * (row.length - 1) >= W) flush(false); });
   flush(true);
-  return out;
+  return { tiles: out, fill };
 }
 
 @Component({
@@ -47,7 +51,12 @@ export class GalleryComponent implements AfterViewInit, OnDestroy {
   readonly left = computed(() => this.store.list().length - this.items().length);
   readonly nextBatch = computed(() => Math.min(this.left(), SITE.perPage));
   // Tiles are tracked by id, so Angular keeps each tile's DOM (and its loaded image) across relayouts.
-  readonly sized = computed(() => justify(this.items(), this.width()));
+  readonly layout = computed(() => justify(this.items(), this.width()));
+  readonly sized = computed(() => this.layout().tiles);
+  /** Short last row (everything loaded): finish it with a tile pointing to Instagram. */
+  readonly fill = computed(() => this.left() > 0 ? null : this.layout().fill);
+  readonly site = SITE;
+  readonly handle = SITE.instagram.split('/').filter(Boolean).pop();
 
   private ro?: ResizeObserver;
   private rt?: ReturnType<typeof setTimeout>;

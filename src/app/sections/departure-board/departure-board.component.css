@@ -3,7 +3,7 @@
 .board-top{display:flex;justify-content:space-between;align-items:center;padding:14px 14px 18px}
 .board-top b{font:800 24px Archivo,sans-serif;font-stretch:125%}
 .clock{font-size:15px;color:var(--amber);letter-spacing:.06em}
-.brow{display:grid;grid-template-columns:96px 84px minmax(0,1.4fr) 140px 96px minmax(0,1fr) 96px 110px 20px;gap:10px;align-items:center;padding:11px 14px;border-top:1px solid #1C1C20;font-size:14px;text-transform:uppercase}
+.brow{display:grid;grid-template-columns:var(--cols);gap:10px;align-items:center;padding:11px 14px;border-top:1px solid #1C1C20;font-size:14px;text-transform:uppercase}
 .bhead{color:var(--mute);font-size:11px;letter-spacing:.1em;border-top:0;padding-bottom:10px}
 .bitem{position:relative;width:100%;border:0;border-top:1px solid #1C1C20;background:transparent;color:var(--amber);text-align:left;cursor:pointer;transform-origin:50% 0;transition:background .2s}
 .bitem:hover{background:#18181B}
@@ -19,7 +19,7 @@
 .pager button{height:40px;padding:0 16px;border:1px solid var(--line2);border-radius:999px;background:transparent;cursor:pointer;color:var(--ink)}
 .pager button:disabled{opacity:.3;cursor:default}
 @media (max-width:900px){
-  .brow{grid-template-columns:72px minmax(0,1fr) 70px 18px}
+  .brow{grid-template-columns:72px minmax(0,1fr) 96px 18px}
   .brow .h1,.brow .h2c,.brow .h3,.brow .h4,.brow .h5{display:none}
   .bth{display:none}
 }

@@ -51,7 +51,7 @@ function frame(now: number) {
 }
 function spin(t: Tile, target: string, onland: () => void) {
   const f = t._, ti = DRUM.indexOf(target), n = DRUM.length;
-  const steps = 9 + Math.floor(Math.random() * 7);           // every tile travels 9–15 flaps
+  const steps = 6 + Math.floor(Math.random() * 5);           // every tile travels 6 to 10 flaps (lands in under 0.9 s)
   const from = ((ti - steps) % n + n) % n;
   f.queue = []; for (let k = 1; k <= steps; k++) f.queue.push(DRUM[(from + k) % n]);
   f.onland = onland; live.add(t);

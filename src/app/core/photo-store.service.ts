@@ -33,25 +33,33 @@ export class PhotoStore {
     const extra = new Set(this.all().map(p => p.cat).filter(c => c && !SITE.categories.includes(c)));
     return [...SITE.categories, ...extra];
   });
+  /* Filters. Each control's counts follow the other active filters (faceted), so the numbers
+     always say how many frames you would see after clicking. */
+  private matchCat = (p: Photo, cat: string) => cat === 'All' || p.cat === cat;
+  private matchSpot = (p: Photo, spot: string) => spot === 'All' || (spot === 'Other' ? !SITE.spots[p.spot] : p.spot === spot);
+  private matchQ = (p: Photo, q: string) => !q || [p.id, p.title, p.ac, p.reg, p.op, p.place, p.spot, p.cat].join(' ').toLowerCase().includes(q);
+  private readonly qn = computed(() => this.q().trim().toLowerCase());
+
   readonly tabs = computed(() => {
-    const all = this.all();
-    return [{ name: 'All', count: all.length }, ...this.cats().map(c => ({ name: c, count: all.filter(p => p.cat === c).length }))]
-      .filter(t => t.count || t.name === 'All');
+    const spot = this.spot(), q = this.qn();
+    const base = this.all().filter(p => this.matchSpot(p, spot) && this.matchQ(p, q));
+    // a category tab stays while it has photos anywhere, even when the current filters leave it at 0
+    const used = new Set(this.all().map(p => p.cat));
+    return [{ name: 'All', count: base.length },
+      ...this.cats().filter(c => used.has(c)).map(c => ({ name: c, count: base.filter(p => p.cat === c).length }))];
   });
   readonly spotOpts = computed(() => {
-    const all = this.all();
+    const cat = this.cat(), q = this.qn();
+    const base = this.all().filter(p => this.matchCat(p, cat) && this.matchQ(p, q));
     return [
-      { value: 'All', label: 'All spots', count: all.length },
-      ...Object.entries(SITE.spots).map(([k, v]) => ({ value: k, label: `${v.city} · ${k}`, count: all.filter(p => p.spot === k).length })),
-      { value: 'Other', label: 'Elsewhere', count: all.filter(p => !SITE.spots[p.spot]).length }
+      { value: 'All', label: 'All spots', count: base.length },
+      ...Object.entries(SITE.spots).map(([k, v]) => ({ value: k, label: `${v.city} · ${k}`, count: base.filter(p => p.spot === k).length })),
+      { value: 'Other', label: 'Elsewhere', count: base.filter(p => !SITE.spots[p.spot]).length }
     ];
   });
   readonly list = computed(() => {
-    const q = this.q().trim().toLowerCase(), cat = this.cat(), spot = this.spot();
-    return this.all().filter(p =>
-      (cat === 'All' || p.cat === cat) &&
-      (spot === 'All' || (spot === 'Other' ? !SITE.spots[p.spot] : p.spot === spot)) &&
-      (!q || [p.id, p.title, p.ac, p.reg, p.op, p.place, p.spot, p.cat].join(' ').toLowerCase().includes(q)));
+    const q = this.qn(), cat = this.cat(), spot = this.spot();
+    return this.all().filter(p => this.matchCat(p, cat) && this.matchSpot(p, spot) && this.matchQ(p, q));
   });
 
   load(): void {

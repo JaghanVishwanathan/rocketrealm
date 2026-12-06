@@ -5,13 +5,31 @@ import { Meta, Title } from '@angular/platform-browser';
 import { SITE } from '../site.config';
 import { Photo, thumb } from '../core/photo';
 import { ApiError, DATA_PATH, GitHubService, TreeChange } from './github.service';
-import { Draft, Processed, processImage } from './image-pipeline';
+import { CENTER, Draft, Processed, processImage } from './image-pipeline';
 
 interface Upload { key: number; name: string; status: 'processing' | 'ready' | 'error'; error?: string; proc?: Processed; draft: Draft; dupOf?: string; }
 type Auth = 'checking' | 'signedOut' | 'ok';
 
-const DRAFT_KEYS = ['title', 'ac', 'reg', 'op', 'cat', 'spot', 'place', 'date', 'featured'] as const;
-const toDraft = (p: Photo): Draft => ({ title: p.title, ac: p.ac, reg: p.reg, op: p.op, cat: p.cat, spot: p.spot, place: p.place, date: p.date, featured: !!p.featured });
+type Device = 'web' | 'phone';
+const DRAFT_KEYS = ['title', 'story', 'ac', 'reg', 'op', 'cat', 'spot', 'place', 'date', 'web', 'phone'] as const;
+const toDraft = (p: Photo): Draft => ({
+  title: p.title, story: p.story ?? '', ac: p.ac, reg: p.reg, op: p.op, cat: p.cat, spot: p.spot, place: p.place, date: p.date,
+  web: p.web ?? '', phone: p.phone ?? ''
+});
+const EMPTY: Draft = { title: '', story: '', ac: '', reg: '', op: '', cat: '', spot: '', place: '', date: '', web: '', phone: '' };
+const SLIDES_MAX = 6;
+const NUDGE: Record<string, [number, number]> = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] };
+/** Newest first, like the site. */
+const newest = (a: Photo, b: Photo) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id);
+const clamp = (v: number) => Math.min(100, Math.max(0, v));
+/** "30% 60%" -> [30, 60] (anything unreadable is the centre). */
+const parsePos = (v: string): [number, number] => {
+  const m = /(-?[\d.]+)%\s+(-?[\d.]+)%/.exec(v || '');
+  return m ? [clamp(+m[1]), clamp(+m[2])] : [50, 50];
+};
+const SIZES = ['full', 'mid', 'thumb'] as const;
+/** Drops the old `featured` flag (replaced by web/phone) when a photo is edited. */
+const withoutLegacy = (p: Photo): Photo => { const { featured: _, ...rest } = p as Photo & { featured?: boolean }; return rest; };
 const pad = (n: number) => 'RR' + String(n).padStart(4, '0');
 /** One object per line, same format as tools/add_photos.py writes. */
 const serialize = (list: Photo[]) => '[\n' + list.map(p => '  {' + Object.entries(p).map(([k, v]) => JSON.stringify(k) + ': ' + JSON.stringify(v)).join(', ') + '}').join(',\n') + '\n]\n';
@@ -30,6 +48,9 @@ const serialize = (list: Photo[]) => '[\n' + list.map(p => '  {' + Object.entrie
 export class AdminComponent implements OnInit, OnDestroy {
   readonly gh = inject(GitHubService);
   readonly thumb = thumb;
+  readonly slidesMax = SLIDES_MAX;
+  readonly devices: Device[] = ['web', 'phone'];
+  readonly grid = [0, 50, 100].flatMap(y => [0, 50, 100].map(x => ({ x, y, v: `${x}% ${y}%` })));
   readonly spots = Object.entries(SITE.spots).map(([code, s]) => ({ code, label: `${code} · ${s.city}` }));
 
   readonly auth = signal<Auth>('checking');
@@ -91,7 +112,7 @@ export class AdminComponent implements OnInit, OnDestroy {
   addFiles(files?: FileList | null) {
     for (const file of Array.from(files ?? [])) {
       if (!file.type.startsWith('image/')) continue;
-      const u: Upload = { key: ++this.key, name: file.name, status: 'processing', draft: { title: '', ac: '', reg: '', op: '', cat: '', spot: '', place: '', date: '', featured: false } };
+      const u: Upload = { key: ++this.key, name: file.name, status: 'processing', draft: { ...EMPTY } };
       this.uploads.update(l => [...l, u]);
       // one at a time: full-size camera files are large, decoding several at once can exhaust memory
       this.queue = this.queue.then(async () => {
@@ -112,7 +133,7 @@ export class AdminComponent implements OnInit, OnDestroy {
   library() {
     const q = this.q.trim().toLowerCase();
     return this.photos().slice()
-      .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id))
+      .sort(newest)
       .filter(p => !q || [p.id, p.title, p.ac, p.reg, p.op, p.cat, p.spot, p.place].join(' ').toLowerCase().includes(q));
   }
   draftFor(p: Photo): Draft {
@@ -122,7 +143,44 @@ export class AdminComponent implements OnInit, OnDestroy {
   }
   view(p: Photo): Draft { return this.edits()[p.id] ?? toDraft(p); }
   toggleEdit(p: Photo) { this.draftFor(p); this.editing.set(this.editing() === p.id ? null : p.id); }
-  toggleFeatured(p: Photo) { const d = this.draftFor(p); d.featured = !d.featured; }
+  /* ---------- opening slideshow ---------- */
+  toggleDevice(p: Photo, dev: Device) { const d = this.draftFor(p); d[dev] = d[dev] ? '' : CENTER; }
+  setDevice(d: Draft, dev: Device, on: boolean) { d[dev] = on ? (d[dev] || CENTER) : ''; }
+  /** Drag inside a preview frame to move the crop, like panning a photo in a phone's crop tool. */
+  pan(e: PointerEvent, d: Draft, dev: Device, ratio: number) {
+    const el = e.currentTarget as HTMLElement, r = el.getBoundingClientRect();
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    // how far the cover-scaled image overflows the frame, per axis (0 = that axis can't move)
+    const ow = Math.max(0, r.height * ratio - r.width), oh = Math.max(0, r.width / ratio - r.height);
+    const [x0, y0] = parsePos(d[dev]), sx = e.clientX, sy = e.clientY;
+    const move = (ev: PointerEvent) => {
+      const x = ow ? clamp(x0 - (ev.clientX - sx) / ow * 100) : x0, y = oh ? clamp(y0 - (ev.clientY - sy) / oh * 100) : y0;
+      d[dev] = `${Math.round(x)}% ${Math.round(y)}%`;
+    };
+    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  }
+  /** Arrow keys nudge the crop when a preview frame has focus. */
+  nudge(e: KeyboardEvent, d: Draft, dev: Device) {
+    const k = NUDGE[e.key]; if (!k) return;
+    e.preventDefault(); const [x, y] = parsePos(d[dev]);
+    d[dev] = `${clamp(x + k[0])}% ${clamp(y + k[1])}%`;
+  }
+  isPos(d: Draft, dev: Device, v: string) { const [x, y] = parsePos(d[dev]), [a, b] = parsePos(v); return x === a && y === b; }
+  /** Current picks per device, including unpublished changes and new uploads, in the order the site shows them. */
+  picks(dev: Device) {
+    const lib = this.photos().slice().sort(newest).filter(p => !this.deletes().has(p.id) && this.view(p)[dev])
+      .map(p => ({ key: p.id, id: p.id, src: thumb(p), pos: this.view(p)[dev], title: this.view(p).title, isNew: false }));
+    const ups = this.readyUploads().filter(u => u.draft[dev])
+      .map(u => ({ key: 'u' + u.key, id: '', src: u.proc!.preview, pos: u.draft[dev], title: u.draft.title || u.name, isNew: true }));
+    return [...ups, ...lib];
+  }
+  openEdit(id: string) {
+    if (!id) return;
+    const p = this.photos().find(x => x.id === id); if (!p) return;
+    this.q = ''; this.draftFor(p); this.editing.set(id);
+    setTimeout(() => document.getElementById('item-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
   revert(p: Photo) { const e = { ...this.edits() }; delete e[p.id]; this.edits.set(e); if (this.editing() === p.id) this.editing.set(null); }
   askDelete(id: string) { this.confirmDel.set(id); }
   toggleDelete(id: string) {
@@ -150,9 +208,9 @@ export class AdminComponent implements OnInit, OnDestroy {
   private clean(d: Draft): Draft {
     const cat = d.cat.trim(), spot = d.spot.trim().toUpperCase();
     return {
-      title: d.title.trim(), ac: d.ac.trim(), reg: d.reg.trim().toUpperCase(), op: d.op.trim(),
+      title: d.title.trim(), story: d.story.trim(), ac: d.ac.trim(), reg: d.reg.trim().toUpperCase(), op: d.op.trim(),
       cat: this.categories().find(c => c.toLowerCase() === cat.toLowerCase()) ?? cat,
-      spot, place: spot ? '' : d.place.trim(), date: d.date, featured: !!d.featured
+      spot, place: spot ? '' : d.place.trim(), date: d.date, web: d.web, phone: d.phone
     };
   }
 
@@ -161,10 +219,10 @@ export class AdminComponent implements OnInit, OnDestroy {
     this.busy.set(true); this.publishError.set(''); this.result.set(null);
     try {
       // 1. upload the resized images (their content doesn't depend on the RR id)
-      const uploads = this.readyUploads(), shas = new Map<number, { full: string; thumb: string }>();
+      const uploads = this.readyUploads(), shas = new Map<number, { full: string; mid: string; thumb: string }>();
       for (const [i, u] of uploads.entries()) {
         this.progress.set(`Uploading photo ${i + 1} of ${uploads.length}…`);
-        shas.set(u.key, { full: await this.gh.uploadBlob(u.proc!.full), thumb: await this.gh.uploadBlob(u.proc!.thumb) });
+        shas.set(u.key, { full: await this.gh.uploadBlob(u.proc!.full), mid: await this.gh.uploadBlob(u.proc!.mid), thumb: await this.gh.uploadBlob(u.proc!.thumb) });
       }
       // 2. one commit: new files, deleted files and the updated photos.json, built on the current state of the repo
       this.progress.set('Publishing…');
@@ -175,15 +233,15 @@ export class AdminComponent implements OnInit, OnDestroy {
         const files: TreeChange[] = [];
         const ids = new Set(current.map(p => p.id));
         let n = Math.max(0, ...current.map(p => parseInt(p.id.slice(2), 10) || 0));
-        for (const id of deletes) if (ids.has(id)) files.push({ path: `src/assets/photos/full/${id}.jpg`, sha: null }, { path: `src/assets/photos/thumb/${id}.jpg`, sha: null });
-        const list: Photo[] = current.filter(p => !deletes.has(p.id)).map(p => edits[p.id] ? { ...p, ...edits[p.id] } : p);
+        for (const id of deletes) if (ids.has(id)) for (const size of SIZES) files.push({ path: `src/assets/photos/${size}/${id}.jpg`, sha: null });
+        const list: Photo[] = current.filter(p => !deletes.has(p.id)).map(p => edits[p.id] ? withoutLegacy({ ...p, ...edits[p.id] }) : p);
         const hashes = new Set(current.map(p => p.hash));
         added = [];
         for (const u of uploads) {
           const pr = u.proc!; if (hashes.has(pr.hash)) continue;
           const id = pad(++n), d = this.clean(u.draft), s = shas.get(u.key)!;
-          files.push({ path: `src/assets/photos/full/${id}.jpg`, sha: s.full }, { path: `src/assets/photos/thumb/${id}.jpg`, sha: s.thumb });
-          list.push({ id, title: d.title, ac: d.ac, reg: d.reg, op: d.op, cat: d.cat, spot: d.spot, place: d.place, date: d.date, camera: pr.camera, exposure: pr.exposure, featured: d.featured, w: pr.w, h: pr.h, c: pr.c, hash: pr.hash });
+          for (const size of SIZES) files.push({ path: `src/assets/photos/${size}/${id}.jpg`, sha: s[size] });
+          list.push({ id, title: d.title, story: d.story, ac: d.ac, reg: d.reg, op: d.op, cat: d.cat, spot: d.spot, place: d.place, date: d.date, camera: pr.camera, exposure: pr.exposure, web: d.web, phone: d.phone, w: pr.w, h: pr.h, c: pr.c, hash: pr.hash });
           hashes.add(pr.hash); added.push(id);
         }
         files.push({ path: DATA_PATH, sha: await this.gh.uploadText(serialize(list)) });

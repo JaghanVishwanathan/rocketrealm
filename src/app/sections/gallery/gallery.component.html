@@ -6,6 +6,12 @@
       <span class="ov"><span><b>{{ t.p.title }}</b><i>{{ sub(t.p) || t.p.cat }}</i></span><em>{{ t.p.id }}</em></span>
     </a>
   }
+  @if (fill(); as f) {
+    <a class="fill" [href]="site.instagram" target="_blank" rel="noopener" [style.width.px]="f.w" [style.height.px]="f.h">
+      <span class="eyebrow">{{ store.list().length }} frame{{ store.list().length === 1 ? '' : 's' }} here</span>
+      <b>More on Instagram ↗</b><span class="mono">&#64;{{ handle }}</span>
+    </a>
+  }
   @if (loaded() && !store.list().length) { <div class="empty">Nothing here yet. Try another category or spot.</div> }
 </div>
 <div class="more">

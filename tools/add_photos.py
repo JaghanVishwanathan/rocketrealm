@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-RocketRealm — add new photos to the site.
+RocketRealm: add new photos to the site.
 
   1. Drop exported JPEGs into  incoming/
   2. Run:  python tools/add_photos.py
@@ -9,14 +9,15 @@ RocketRealm — add new photos to the site.
 For each photo it:
   * reads the details (title, aircraft, category, spot...) from, in order:
       - incoming/photos.csv  (optional spreadsheet, one row per filename)
-      - the photo's own Lightroom metadata (Title, Caption, Keywords)
+      - the photo's own Lightroom metadata (Title, Caption as the story, Keywords)
   * reads date, camera, lens and exposure from EXIF
-  * saves a small thumbnail and a large web version (GPS and other EXIF removed)
+  * saves a thumbnail, a 1200px and a 2400px version (GPS and other EXIF removed)
   * adds an entry to src/assets/data/photos.json, the file the site reads
   * removes the original from incoming/ (use --keep to keep it)
 
 Lightroom keyword conventions (add as normal keywords):
-  cat:Airshows   spot:EDDF   ac:A350-1000   reg:A6-EOE   op:Emirates   place:Aero India   featured
+  cat:Airshows   spot:EDDF   ac:A350-1000   reg:A6-EOE   op:Emirates   place:Aero India
+  featured (opening slideshow on web and phone), featured:web or featured:phone (one of them)
 A plain keyword that matches a category (Launches, Airshows, Military, Civil)
 or a spot code (EDDF, VOMM) works too.
 
@@ -35,12 +36,15 @@ INCOMING = os.path.join(ROOT, "incoming")
 ASSETS = os.path.join(ROOT, "src", "assets")
 THUMB_DIR = os.path.join(ASSETS, "photos", "thumb")
 FULL_DIR = os.path.join(ASSETS, "photos", "full")
+MID_DIR = os.path.join(ASSETS, "photos", "mid")
 DATA = os.path.join(ASSETS, "data", "photos.json")
 
 CATEGORIES = ["Launches", "Airshows", "Military", "Civil"]
 SPOTS = ["EDDF", "VOMM"]
 THUMB_H = 640          # thumbnail height in px (gallery rows are ~320px, so 2x for sharp screens)
 FULL_LONG = 2400       # longest side of the large version
+MID_LONG = 1200        # longest side of the medium version (phones, backgrounds)
+CENTER = "50% 50%"     # default slideshow crop alignment
 EXTS = (".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff")
 
 
@@ -98,6 +102,8 @@ def from_keywords(kws):
             key = key.strip().lower()
             if key in ("cat", "spot", "ac", "reg", "op", "place"):
                 out[key] = val.strip()
+            elif key == "featured":
+                out["featured"] = val.strip().lower()
         elif low == "featured":
             out["featured"] = "yes"
         else:
@@ -159,6 +165,7 @@ def main():
     os.makedirs(INCOMING, exist_ok=True)
     os.makedirs(THUMB_DIR, exist_ok=True)
     os.makedirs(FULL_DIR, exist_ok=True)
+    os.makedirs(MID_DIR, exist_ok=True)
     db = load_db()
     seen = {p.get("hash") for p in db}
     rows = read_csv()
@@ -196,23 +203,30 @@ def main():
         full = im.copy()
         full.thumbnail((FULL_LONG, FULL_LONG), Image.LANCZOS)
         full.save(os.path.join(FULL_DIR, pid + ".jpg"), quality=84, optimize=True, progressive=True)
+        md = im.copy()
+        md.thumbnail((MID_LONG, MID_LONG), Image.LANCZOS)
+        md.save(os.path.join(MID_DIR, pid + ".jpg"), quality=82, optimize=True, progressive=True)
         th = im.copy()
         th.thumbnail((THUMB_H * 4, THUMB_H), Image.LANCZOS)
         th.save(os.path.join(THUMB_DIR, pid + ".jpg"), quality=78, optimize=True, progressive=True)
+        feat = (row.get("featured") or meta.get("featured", "")).lower()
+        both = feat in ("yes", "y", "true", "1", "both")
         entry = {
             "id": pid,
             "title": pick("title", xmp.get("title"), default=os.path.splitext(name)[0].replace("_", " ")),
+            "story": pick("story", xmp.get("caption")),
             "ac": pick("ac"), "reg": pick("reg"), "op": pick("op"),
             "cat": cat, "spot": pick("spot").upper(), "place": pick("place"),
             "date": row.get("date") or exif.get("date", ""),
             "camera": exif.get("camera", ""), "exposure": exif.get("exposure", ""),
-            "featured": (row.get("featured") or meta.get("featured", "")).lower() in ("yes", "y", "true", "1"),
+            "web": CENTER if both or feat == "web" else "",
+            "phone": CENTER if both or feat == "phone" else "",
             "w": full.width, "h": full.height, "c": avg_color(th), "hash": h,
         }
         db.append(entry)
         seen.add(h)
         added += 1
-        print(f"added  {pid}  {name}  →  {entry['title']}  [{entry['cat']}{' · ' + entry['spot'] if entry['spot'] else ''}]")
+        print(f"added  {pid}  {name}  ->  {entry['title']}  [{entry['cat']}{' · ' + entry['spot'] if entry['spot'] else ''}]")
         if not args.keep:
             os.remove(path)
     if not args.keep and os.path.exists(os.path.join(INCOMING, "photos.csv")) and added:

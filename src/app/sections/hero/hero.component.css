@@ -3,6 +3,7 @@
 .slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.02);transition:opacity 1.6s ease,transform 8s linear}
 .slide.on{opacity:1;transform:scale(1.1)}
 .scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,11,.5) 0%,rgba(10,10,11,0) 22%,rgba(10,10,11,0) 50%,rgba(10,10,11,.92) 100%)}
+.title-scrim{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 60% at 0% 100%,rgba(10,10,11,.72) 0%,rgba(10,10,11,.35) 45%,rgba(10,10,11,0) 75%)}
 .hero-in{position:absolute;left:0;right:0;bottom:0;padding-bottom:clamp(28px,5vh,56px);display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:32px}
 .board-word{display:flex;flex-direction:column;gap:6px;perspective:900px}
 .board-word div{display:flex;gap:5px}

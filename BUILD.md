@@ -1,4 +1,4 @@
-# RocketRealm — Build Spec
+# RocketRealm: Build Spec
 
 Spec for building and maintaining **rocketrealm.jaghan.com**, the aviation photography site of Jaghan Vishwanathan.
 The site is an **Angular 17** app (`src/app`). It was ported from a plain HTML/CSS/JS reference design; this document records that design, so keep the look and motion exactly as described here.
@@ -13,9 +13,9 @@ A dark, departure-board-themed portfolio that must stay fast and tidy with **hun
 
 - **Disciplines:** Rocket launches, Airshows, Military, Civil
 - **Home spots:** Frankfurt **EDDF** (always listed first), Chennai **VOMM**. Never say on the site where Jaghan lives.
-- **Kit:** Canon EOS 200D II, Sigma 150–600mm
+- **Kit:** Canon EOS 200D II, Sigma 150-600mm
 - **Tagline:** "Capturing the beauty of flight, *one shot at a time.*" The second half is set in the muted colour.
-- **Links:** Instagram `https://www.instagram.com/rocketrealm`, Launch Watch `https://missionwatch.jaghan.com/`, about `https://jaghan.com`, email `jaghan2001@gmail.com`
+- **Links:** Instagram `https://www.instagram.com/rocketrealm`, MissionWatch `https://missionwatch.jaghan.com/`, about `https://jaghan.com`, email `jaghan2001@gmail.com`
 - **Angular 17 (NgModule + signals), no UI libraries.** Built by `ng build` into `dist/rocketrealm` and published to GitHub Pages.
 
 ## 2. File layout
@@ -81,9 +81,9 @@ Implementation notes:
 
 ### Type (Google Fonts)
 `Archivo:wdth,wght@62..125,100..900` and `IBM Plex Mono:wght@400;500;600`
-- **Wordmark / big headings:** Archivo 700–800, `font-stretch:125%` (Expanded). Wordmark letter-spacing `.2em`; big headings `-.03em`.
-- **Body, captions:** Archivo 400–500.
-- **Data (photo IDs, regs, ICAO, dates, eyebrows):** IBM Plex Mono, uppercase, letter-spacing `.1–.12em` for eyebrows.
+- **Wordmark / big headings:** Archivo 700-800, `font-stretch:125%` (Expanded). Wordmark letter-spacing `.2em`; big headings `-.03em`.
+- **Body, captions:** Archivo 400-500.
+- **Data (photo IDs, regs, ICAO, dates, eyebrows):** IBM Plex Mono, uppercase, letter-spacing `.1-.12em` for eyebrows.
 
 ### Logo use
 - Nav: `assets/mark.png` at 38 px tall + "ROCKETREALM" (Archivo Expanded 700, 14 px, `.2em` tracking). Hovering the logo scrambles the text back into place.
@@ -92,13 +92,13 @@ Implementation notes:
 
 ## 4. Page structure (top to bottom)
 
-1. **Header**: fixed, transparent over the hero; becomes `rgba(10,10,11,.85)` with backdrop blur and a bottom hairline after scrolling past 60% of the viewport. Links: Logbook, Spots, Launch Watch ↗, About, plus an "Instagram" pill (outline; ink fill on hover). Hide the text links below 900 px.
+1. **Header**: fixed, transparent over the hero; becomes `rgba(10,10,11,.85)` with backdrop blur and a bottom hairline after scrolling past 60% of the viewport. Links: Logbook, Spots, MissionWatch ↗, About, plus an "Instagram" pill (outline; ink fill on hover). Links that leave the site open in a new tab. Below 900 px the text links hide and a Menu button opens a full-screen sheet with all of them.
 2. **Hero** (`100svh`, min 640 px):
-   - Full-bleed slideshow of featured photos (`featured:true`; falls back to the latest landscape photos), max 6 slides, 6.5 s each. Each slide cross-fades in 1.6 s while slowly zooming from `scale(1.02)` to `scale(1.1)` over 8 s, linear.
-   - Scrim: `linear-gradient(180deg, rgba(10,10,11,.5) 0%, transparent 22%, transparent 50%, rgba(10,10,11,.92) 100%)`.
+   - Full-bleed slideshow, with separate picks for web and phone (`web` / `phone`, each an `object-position` crop alignment set in the admin; web falls back to the latest landscape photos, phone falls back to the web picks; phone = max-width 760 px), max 6 slides, 6.5 s each. Each slide cross-fades in 1.6 s while slowly zooming from `scale(1.02)` to `scale(1.1)` over 8 s, linear.
+   - Scrim: `linear-gradient(180deg, rgba(10,10,11,.5) 0%, transparent 22%, transparent 50%, rgba(10,10,11,.92) 100%)`, plus a soft dark radial gradient at the bottom left behind the title.
    - Bottom left: the **split-flap board** "ROCKET" / "REALM" (two rows, 5 px gaps, section 5), then the tagline, which fades up once both rows have landed.
    - Bottom right: "now showing", which is the photo ID in amber mono (re-scrambles on each slide), the title, aircraft · operator in mono, and a 42 px progress bar per slide (animated with `scaleX`). Clicking it opens that photo. Hidden below 900 px.
-3. **Intro**: one large sentence (clamp 30–64 px, weight 500): "Rocket launches, airshows, military and civil aviation *— shot mostly from the fences at* Frankfurt **EDDF** *and* Chennai **VOMM**." The muted parts use `--mute`; the ICAO codes are mono, orange, 0.8 em. Below it, stats: number of frames, 4 disciplines, 2 home spots, and "shooting since" (earliest photo year, only if dates exist).
+3. **Intro**: one large sentence (clamp 30-64 px, weight 500): "Rocket launches, airshows, military and civil aviation*, shot mostly from the fences at* Frankfurt **EDDF** *and* Chennai **VOMM**." The muted parts use `--mute`; the ICAO codes are mono, orange, 0.8 em. Below it, stats: number of frames, 4 disciplines, 2 home spots (a 3-column grid on phones).
 4. **Logbook** (the gallery; id `logbook`):
    - Eyebrow "Every frame, newest first", heading "Logbook".
    - **Sticky filter bar** (sticks under the 68 px header; on mobile it is static and the tabs scroll sideways):
@@ -114,18 +114,18 @@ Implementation notes:
    - a footer reading "N photos →", or "Photos coming soon" when none are tagged
    - as background, the first landscape photo tagged with that spot (opacity .5, zooms on hover)
    Clicking a panel sets the spot filter and scrolls to the Logbook.
-6. **Launch Watch**: a full-width black panel linking to Mission Watch. The lunar eclipse photo (`SITE.launchBackground`) sits behind it at opacity .5. Two thin orbit rings with white dots rotate (12 s and 7 s, opposite directions). Eyebrow "Launch Watch" in amber, heading "Next launch, / and where to shoot it.", and a white "Open Mission Watch ↗" pill.
-7. **About** (id `about`): two columns. Left: eyebrow, the bio (below), and kit chips (amber mono pills). Right: a contact list (Instagram, Prints & licensing → email, Launch Watch, More about me → jaghan.com); each row slides 10 px right and turns amber on hover.
+6. **MissionWatch**: a full-width black panel linking to MissionWatch (new tab). A rocket launch photo (`SITE.missionWatchImage`) fills the right side and fades into black on the left, with a dark gradient at the bottom. Two thin orbit rings with white dots rotate (12 s and 7 s, opposite directions). Eyebrow "MissionWatch" in amber, heading "Upcoming launches, / live and more.", and a white "Open MissionWatch ↗" pill.
+7. **About** (id `about`): two columns. Left: eyebrow, the bio (below), and kit chips (amber mono pills). Right: a contact list (Instagram, Prints & licensing → email, MissionWatch, More about me → jaghan.com; all open in a new tab); each row slides 10 px right and turns amber on hover.
    Bio: "I'm Jaghan Vishwanathan, a full-stack developer who spends his spare time at the airport fence. I photograph rocket launches, airshows, military and civil aviation, mostly at Frankfurt and Chennai."
 8. **Footer**: centered logo and tagline; a legal line in mono: "© {year} Jaghan Vishwanathan" … "All frames reserved. Not for reuse without permission."
 
 Spacing between sections: `clamp(120px,14vw,200px)`. Page side padding `clamp(18px,3vw,40px)`; max width 1520 px.
 
-## 5. The split-flap board (most important — keep exactly)
+## 5. The split-flap board (most important: keep exactly)
 
 Modelled on the Solari boards in Frankfurt Terminal 1. Requirements:
 - All tiles are **on screen from the first frame**, as blank black flaps. There is no stagger in when tiles appear.
-- All tiles **start flipping at the same moment** (400 ms after load) and step **forward through the drum** `' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'`. Each tile makes 9–15 flips (random) and stops on its own letter, so tiles land at slightly different times.
+- All tiles **start flipping at the same moment** (400 ms after load) and step **forward through the drum** `' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'`. Each tile makes 6-10 flips (random, so every tile lands in under 0.9 s) and stops on its own letter, so tiles land at slightly different times.
 - Each flip lasts **82 ms**. In the first half, the old character's top half falls from 0° to −90° (ease-in, darkening to 55% black). In the second half, the new character's bottom half swings from 90° to 0° with a small overshoot (`easeOutBack`, c = 1.6), and a shade fades out from 45%.
 - **One `requestAnimationFrame` loop** schedules every tile; the flip motion itself runs as compositor CSS animations (see below). Only `transform` and `opacity` are animated: no CSS `filter`. It must hold 60 fps even while the page is loading.
 - **Gradient letters:** the hero letters use one continuous horizontal gradient across a 6-column grid. Both rows use `--n: 6`, so REALM's M lines up under the E. The gradient stays fixed while letters change.
@@ -166,7 +166,7 @@ Scheduling around the board: the flips start 400 ms after load, and not before t
 ### Other motion
 | Element | Motion |
 |---|---|
-| Logo text (hover) | Text scramble: resolves left to right, 0.5 characters per 30 ms tick, random A–Z0–9 for unresolved letters. |
+| Logo text (hover) | Text scramble: resolves left to right, 0.5 characters per 30 ms tick, random letters and digits for unresolved letters. |
 | Hero "now showing" ID | Same scramble, 22 ms ticks, re-run on each slide. |
 | Gallery tiles | Fade up 24 px over .8 s on entering the viewport (IntersectionObserver). Each image fades in on load over its average-colour placeholder. Hover: image `scale(1.045)` over 1.2 s; a caption gradient rises with the title, aircraft · operator and the amber ID. |
 | Board rows | Each page flips in row by row: `rotateX(-90deg → 10deg → 0)`, .55 s, 45 ms stagger. Hover: row background `#18181B`, a 190×124 thumbnail pops in at the right, and the arrow moves 5 px. |
@@ -204,14 +204,16 @@ Scheduling around the board: the flips start 400 ms after load, and not before t
 
 ```json
 [
-  {"id":"RR0012","title":"Russian Knights six-ship","ac":"Su-35S","reg":"","op":"Russian Knights",
+  {"id":"RR0012","title":"Russian Knights six-ship","story":"","ac":"Su-35S","reg":"","op":"Russian Knights",
    "cat":"Airshows","spot":"","place":"","date":"2024-08-17","camera":"Canon EOS 200D II · Sigma 150-600mm",
-   "exposure":"1/1600s · f/7.1 · ISO 400 · 600mm","featured":true,"w":2000,"h":1333,"c":"#7f8fb4","hash":"…"}
+   "exposure":"1/1600s · f/7.1 · ISO 400 · 600mm","web":"50% 40%","phone":"65% 50%","w":2000,"h":1333,"c":"#7f8fb4","hash":"…"}
 ]
 ```
 - `id`: `RR` + 4 digits, sequential, permanent (used in URLs and file names).
 - `cat`: one of `SITE.categories`, or any other word (it gets its own tab automatically).
 - `spot`: an ICAO code in `SITE.spots` (`EDDF`, `VOMM`), or empty, in which case `place` is free text.
+- `story`: optional one-line caption, shown in the photo viewer.
+- `web`, `phone`: opening slideshow per device. Empty = not shown; otherwise the CSS `object-position` used to crop the photo on that device.
 - `w`, `h`: size of the full image (used for the justified layout). `c`: average colour (placeholder).
 - `hash`: the first 16 characters of the original file's SHA-1, used to skip duplicate uploads.
 
@@ -220,14 +222,14 @@ Scheduling around the board: the flips start 400 ms after load, and not before t
 export const SITE = {
   instagram: 'https://www.instagram.com/rocketrealm',
   email: 'mailto:jaghan2001@gmail.com',
-  launchWatch: 'https://missionwatch.jaghan.com/',
+  missionWatch: 'https://missionwatch.jaghan.com/',
   about: 'https://jaghan.com',
   categories: ['Launches', 'Airshows', 'Military', 'Civil'],
   spots: {
     EDDF: { city: 'Frankfurt', name: 'Frankfurt am Main', rwy: 'RWY 07C/25C · 07L/25R · 07R/25L · 18' },
     VOMM: { city: 'Chennai', name: 'Chennai International', rwy: 'RWY 07/25 · 12/30' }
   },
-  launchBackground: 'RR0008',
+  missionWatchImage: 'assets/brand/missionwatch',   // .jpg (2400px) and -mid.jpg (1200px)
   perPage: 40,
   boardPerPage: 18,
   data: 'assets/data/photos.json'
@@ -237,9 +239,9 @@ export const SITE = {
 ## 10. Adding photos (ingest pipeline)
 
 `tools/add_photos.py` (Python 3, Pillow only), for each image in `incoming/`:
-1. Reads metadata, in priority order: `incoming/photos.csv` (columns `file,title,ac,reg,op,cat,spot,place,date,featured`), then the Lightroom XMP (`dc:title`, `dc:description`, `dc:subject` keywords). Keyword conventions: `cat:Airshows`, `spot:EDDF`, `ac:A350-1000`, `reg:A6-EOE`, `op:Emirates`, `place:…`, `featured`. A plain keyword that equals a category name or a spot code also works.
+1. Reads metadata, in priority order: `incoming/photos.csv` (columns `file,title,story,ac,reg,op,cat,spot,place,date,featured`), then the Lightroom XMP (`dc:title`, `dc:description`, `dc:subject` keywords). Keyword conventions: `cat:Airshows`, `spot:EDDF`, `ac:A350-1000`, `reg:A6-EOE`, `op:Emirates`, `place:…`, `featured` (web and phone slideshow), `featured:web`, `featured:phone`. The XMP description becomes `story`. A plain keyword that equals a category name or a spot code also works.
 2. Reads EXIF: DateTimeOriginal → `date`; Model + LensModel → `camera`; exposure time, f-number, ISO and focal length → `exposure`.
-3. Applies the EXIF orientation, then saves `src/assets/photos/full/RRxxxx.jpg` (2400 px long edge, q84, progressive) and `src/assets/photos/thumb/RRxxxx.jpg` (640 px tall, q78). Outputs carry **no EXIF/GPS**.
+3. Applies the EXIF orientation, then saves `src/assets/photos/full/RRxxxx.jpg` (2400 px long edge, q84, progressive), `src/assets/photos/mid/RRxxxx.jpg` (1200 px, q82; phones, hero `srcset`, backgrounds) and `src/assets/photos/thumb/RRxxxx.jpg` (640 px tall, q78). Outputs carry **no EXIF/GPS**.
 4. Adds the entry to `src/assets/data/photos.json`, skips duplicates by hash, deletes the original from `incoming/` (unless `--keep`), and renames the used `photos.csv` to `*.bak`.
 
 The GitHub Action (`.github/workflows/deploy.yml`) runs on every push to `main`. If `incoming/` holds images, it installs Pillow, runs the script and commits `src/assets/photos/`, `src/assets/data/` and `incoming/` back. Then it runs `npm ci && npm run build` and publishes `dist/rocketrealm` to the `gh-pages` branch. Owner workflow: drag the photos into `incoming/` on github.com and commit; the site redeploys automatically.
