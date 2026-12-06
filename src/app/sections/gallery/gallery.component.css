@@ -12,3 +12,7 @@
 .ov em{font:normal 500 11px 'IBM Plex Mono',monospace;color:var(--amber);white-space:nowrap}
 .empty{width:100%}
 .more{display:flex;justify-content:center;padding:40px 0 0}
+.fill{flex:none;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;border:1px solid var(--line);border-radius:3px;background:#0F0F11;transition:background .25s,border-color .25s}
+.fill:hover{background:#151518;border-color:var(--line2)}
+.fill b{font-size:clamp(20px,2vw,28px);font-weight:700;font-stretch:125%;letter-spacing:-.02em}
+.fill .mono{font:500 12px 'IBM Plex Mono',monospace;color:var(--amber)}

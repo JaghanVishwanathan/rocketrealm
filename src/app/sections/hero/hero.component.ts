@@ -1,9 +1,12 @@
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { PhotoStore } from '../../core/photo-store.service';
 import { FlapService } from '../../core/flap.service';
-import { Photo, full, scrambleText, sub } from '../../core/photo';
+import { Photo, full, scrambleText, srcset, sub } from '../../core/photo';
 
 const SL = 6500;   // ms per slide
+const MAX = 6;     // slides per device
+/** Phones get their own slideshow (picks and crop alignment), set in the admin. */
+const PHONE = '(max-width: 760px)';
 
 @Component({
   selector: 'app-hero',
@@ -11,7 +14,7 @@ const SL = 6500;   // ms per slide
   styleUrls: ['./hero.component.css']
 })
 export class HeroComponent implements AfterViewInit, OnDestroy {
-  readonly full = full; readonly sub = sub;
+  readonly full = full; readonly sub = sub; readonly srcset = srcset;
   private store = inject(PhotoStore);
   private flap = inject(FlapService);
   private zone = inject(NgZone);
@@ -22,23 +25,39 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   @ViewChild('nowId', { static: true }) nowId!: ElementRef<HTMLElement>;
   @ViewChild('bars', { static: true }) bars!: ElementRef<HTMLElement>;
 
-  /** Featured photos; falls back to the latest landscape photos. Max 6. */
+  private mq = matchMedia(PHONE);
+  readonly phone = signal(this.mq.matches);
+  private onMq = (e: MediaQueryListEvent) => this.zone.run(() => this.phone.set(e.matches));
+
+  /**
+   * Web: photos picked for web, else the latest landscape photos.
+   * Phone: photos picked for phone, else the web picks. Each slide uses that device's crop alignment.
+   * `sizes` is the width the cover-cropped image really renders at, so the browser picks mid or full well.
+   */
   readonly slides = computed(() => {
-    const all = this.store.all(), f = all.filter(p => p.featured);
-    return (f.length ? f : all.filter(p => p.w > p.h)).slice(0, 6);
+    const all = this.store.all(), ph = this.phone();
+    const web = all.filter(p => p.web), mob = ph ? all.filter(p => p.phone) : [];
+    const list = mob.length ? mob : web.length ? web : all.filter(p => p.w > p.h);
+    return list.slice(0, MAX).map(p => ({
+      p, pos: (ph ? p.phone || p.web : p.web) || '50% 50%',
+      sizes: `max(100vw, calc(100svh * ${(p.w / p.h).toFixed(3)}))`
+    }));
   });
   readonly si = signal(-1);
-  readonly cur = computed<Photo | null>(() => this.slides()[this.si()] ?? null);
+  readonly cur = computed<Photo | null>(() => this.slides()[this.si()]?.p ?? null);
   readonly landed = signal(false);
   private timer?: ReturnType<typeof setInterval>;
-  private started = false;
 
   constructor() {
+    this.mq.addEventListener('change', this.onMq);
+    // start once the data is there; restart from the first slide when the set changes (rotating a tablet, resizing)
     effect(() => {
-      if (this.slides().length && !this.started) {
-        this.started = true;
+      if (!this.slides().length) return;
+      untracked(() => {
+        clearInterval(this.timer);
+        this.si.set(-1);
         this.zone.runOutsideAngular(() => setTimeout(() => this.start()));
-      }
+      });
     });
   }
 
@@ -56,10 +75,11 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
     const fonts = document.fonts?.load('700 80px Archivo').catch(() => null) ?? Promise.resolve();
     void Promise.race([fonts, new Promise(r => setTimeout(r, 1200))]).then(go);
   }
-  ngOnDestroy() { clearInterval(this.timer); }
+  ngOnDestroy() { clearInterval(this.timer); this.mq.removeEventListener('change', this.onMq); }
 
   /** Decode the first slide off the main thread before showing it, then run the slideshow. */
   private async start() {
+    clearInterval(this.timer);
     const first = this.host.querySelector<HTMLImageElement>('.slide');
     await first?.decode().catch(() => null);
     this.next();
@@ -70,7 +90,7 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
     const n = this.slides().length; if (!n) return;
     const si = (this.si() + 1) % n;
     this.zone.run(() => this.si.set(si));
-    const p = this.slides()[si];
+    const p = this.slides()[si].p;
     // progress bars animate transform (compositor), not width (layout + paint every frame)
     this.bars.nativeElement.querySelectorAll<HTMLElement>('i').forEach((b, k) => {
       b.style.transition = 'none'; b.style.transform = k < si ? 'scaleX(1)' : 'scaleX(0)';

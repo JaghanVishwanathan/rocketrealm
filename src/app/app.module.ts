@@ -15,7 +15,7 @@ import { LogbookComponent } from './sections/logbook/logbook.component';
 import { GalleryComponent } from './sections/gallery/gallery.component';
 import { DepartureBoardComponent } from './sections/departure-board/departure-board.component';
 import { SpotsComponent } from './sections/spots/spots.component';
-import { LaunchWatchComponent } from './sections/launch-watch/launch-watch.component';
+import { MissionWatchComponent } from './sections/mission-watch/mission-watch.component';
 import { AboutComponent } from './sections/about/about.component';
 import { SiteFooterComponent } from './sections/site-footer/site-footer.component';
 import { LightboxComponent } from './sections/lightbox/lightbox.component';
@@ -24,7 +24,7 @@ import { LightboxComponent } from './sections/lightbox/lightbox.component';
   declarations: [
     AppComponent, SiteComponent, PhotoRouteComponent, InViewDirective,
     HeaderComponent, HeroComponent, IntroComponent, LogbookComponent, GalleryComponent, DepartureBoardComponent,
-    SpotsComponent, LaunchWatchComponent, AboutComponent, SiteFooterComponent, LightboxComponent
+    SpotsComponent, MissionWatchComponent, AboutComponent, SiteFooterComponent, LightboxComponent
   ],
   imports: [BrowserModule, HttpClientModule, RouterModule.forRoot(routes, { scrollPositionRestoration: 'disabled' })],
   bootstrap: [AppComponent]

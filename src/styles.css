@@ -15,7 +15,7 @@ img{display:block}
 .eyebrow{font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .h2{margin:0;font-size:clamp(56px,8vw,120px);line-height:.85;font-weight:800;font-stretch:125%;letter-spacing:-.035em}
-.sec{padding-top:clamp(120px,14vw,200px)}
+.sec{padding-top:clamp(72px,8.5vw,120px)}
 .btn{height:48px;padding:0 24px;border:1px solid var(--line2);border-radius:999px;background:transparent;cursor:pointer;font-weight:600;font-size:15px;transition:background .2s,color .2s,border-color .2s}
 .btn:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn.or{background:var(--or);border-color:var(--or);color:var(--bg)}

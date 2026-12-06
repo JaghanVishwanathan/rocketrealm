@@ -9,13 +9,13 @@ import { SITE } from '../../site.config';
     <div>
       <div class="eyebrow">About</div>
       <p>I’m Jaghan Vishwanathan, a full-stack developer who spends his spare time at the airport fence. I photograph rocket launches, airshows, military and civil aviation, mostly at Frankfurt and Chennai.</p>
-      <div class="kit"><span class="eyebrow">Kit</span><span>Canon EOS 200D II</span><span>Sigma 150–600mm</span></div>
+      <div class="kit"><span class="eyebrow">Kit</span><span>Canon EOS 200D II</span><span>Sigma 150-600mm</span></div>
     </div>
     <nav class="contact" aria-label="Contact">
-      <a [href]="site.instagram">Instagram <span>FOLLOW ↗</span></a>
-      <a [href]="site.email">Prints &amp; licensing <span>EMAIL ↗</span></a>
-      <a [href]="site.launchWatch">Launch Watch <span>MISSIONWATCH ↗</span></a>
-      <a [href]="site.about">More about me <span>JAGHAN.COM ↗</span></a>
+      <a [href]="site.instagram" target="_blank" rel="noopener">Instagram <span>FOLLOW ↗</span></a>
+      <a [href]="site.email" target="_blank" rel="noopener">Prints &amp; licensing <span>EMAIL ↗</span></a>
+      <a [href]="site.missionWatch" target="_blank" rel="noopener">MissionWatch <span>LAUNCHES ↗</span></a>
+      <a [href]="site.about" target="_blank" rel="noopener">More about me <span>JAGHAN.COM ↗</span></a>
     </nav>
   </div>
 </section>`,

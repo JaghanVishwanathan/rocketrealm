@@ -4,7 +4,7 @@
   <div class="spots">
     @for (s of spots(); track s.code) {
       <button class="spot" [class.bare]="!s.cover" (click)="go(s.code)">
-        @if (s.cover) { <img [src]="full(s.cover)" alt="" loading="lazy"> }
+        @if (s.cover) { <img [src]="mid(s.cover)" [srcset]="srcset(s.cover)" sizes="(max-width: 900px) 100vw, 50vw" [alt]="s.cover.title" loading="lazy" decoding="async"> }
         <div><div class="icao" [attr.data-word]="s.code"></div>
           <h3>{{ s.city }}</h3><div class="rw">{{ s.name }} · {{ s.rwy }}</div></div>
         <div class="go"><span>{{ s.n ? s.n + ' photo' + (s.n > 1 ? 's' : '') : 'Photos coming soon' }}</span><span class="a">→</span></div>

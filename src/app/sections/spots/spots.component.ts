@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, computed, inject } from '@angular/core';
 import { PhotoStore } from '../../core/photo-store.service';
 import { FlapService } from '../../core/flap.service';
-import { full } from '../../core/photo';
+import { mid, srcset } from '../../core/photo';
 import { SITE } from '../../site.config';
 
 @Component({
@@ -10,7 +10,7 @@ import { SITE } from '../../site.config';
   styleUrls: ['./spots.component.css']
 })
 export class SpotsComponent implements AfterViewInit, OnDestroy {
-  readonly full = full;
+  readonly mid = mid; readonly srcset = srcset;
   private store = inject(PhotoStore);
   private flap = inject(FlapService);
   private zone = inject(NgZone);
@@ -28,7 +28,7 @@ export class SpotsComponent implements AfterViewInit, OnDestroy {
     document.getElementById('logbook')?.scrollIntoView({ behavior: 'smooth' });
   }
 
-  // flip the ICAO codes in when 60% of the panel is in view
+  // flip the ICAO codes in when a third of the panel is in view
   ngAfterViewInit() {
     this.zone.runOutsideAngular(() => {
       this.io = new IntersectionObserver(es => es.forEach(e => {
@@ -36,7 +36,7 @@ export class SpotsComponent implements AfterViewInit, OnDestroy {
         this.io!.unobserve(e.target);
         const el = e.target.querySelector<HTMLElement>('.icao')!;
         this.flap.flapWord(el, el.dataset['word']!, 0);
-      }), { threshold: .6 });
+      }), { threshold: .35 });
       this.host.querySelectorAll<HTMLElement>('.icao').forEach(el => {
         this.flap.placeholder(el, el.dataset['word']!);
         this.io!.observe(el.closest('.spot')!);

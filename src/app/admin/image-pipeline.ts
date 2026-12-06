@@ -3,18 +3,21 @@ import { SITE } from '../site.config';
 
 /** The editable details of a photo (everything the owner types in). */
 export interface Draft {
-  title: string; ac: string; reg: string; op: string;
-  cat: string; spot: string; place: string; date: string; featured: boolean;
+  title: string; story: string; ac: string; reg: string; op: string;
+  cat: string; spot: string; place: string; date: string;
+  /** Opening slideshow: "" = off, otherwise the CSS object-position (crop alignment) on that device. */
+  web: string; phone: string;
 }
+export const CENTER = '50% 50%';
 export interface Processed {
-  full: Blob; thumb: Blob; preview: string;
+  full: Blob; mid: Blob; thumb: Blob; preview: string;
   w: number; h: number; c: string; hash: string;
   camera: string; exposure: string; draft: Draft;
 }
 
-// Same output as tools/add_photos.py: 2400 px long edge at q84, 640 px tall thumbnail at q78.
+// Same output as tools/add_photos.py: 2400 px long edge at q84, 1200 px at q82, 640 px tall thumbnail at q78.
 // Re-encoding through a canvas drops all EXIF and GPS data.
-const FULL_LONG = 2400, THUMB_H = 640;
+const FULL_LONG = 2400, MID_LONG = 1200, THUMB_H = 640;
 
 export async function processImage(file: File, categories: string[]): Promise<Processed> {
   const buf = await file.arrayBuffer();
@@ -24,11 +27,13 @@ export async function processImage(file: File, categories: string[]): Promise<Pr
   try {
     const fs = Math.min(1, FULL_LONG / Math.max(bmp.width, bmp.height));
     const full = resize(bmp, Math.round(bmp.width * fs), Math.round(bmp.height * fs));
+    const ms = Math.min(1, MID_LONG / Math.max(bmp.width, bmp.height));
+    const mid = resize(full, Math.round(bmp.width * ms), Math.round(bmp.height * ms));
     const ts = Math.min(1, THUMB_H / bmp.height, (THUMB_H * 4) / bmp.width);
     const thumb = resize(bmp, Math.round(bmp.width * ts), Math.round(bmp.height * ts));
-    const [fullBlob, thumbBlob] = await Promise.all([jpeg(full, .84), jpeg(thumb, .78)]);
+    const [fullBlob, midBlob, thumbBlob] = await Promise.all([jpeg(full, .84), jpeg(mid, .82), jpeg(thumb, .78)]);
     return {
-      full: fullBlob, thumb: thumbBlob, preview: URL.createObjectURL(thumbBlob),
+      full: fullBlob, mid: midBlob, thumb: thumbBlob, preview: URL.createObjectURL(thumbBlob),
       w: full.width, h: full.height, c: avgColor(thumb), hash, ...meta
     };
   } finally { bmp.close(); }
@@ -60,13 +65,15 @@ async function readMeta(buf: ArrayBuffer, name: string, categories: string[]) {
     t ? (t < 1 ? `1/${Math.round(1 / t)}s` : `${g(t, 2)}s`) : '',
     fn ? `f/${g(fn)}` : '', iso ? `ISO ${iso}` : '', fl ? `${g(fl)}mm` : ''
   ].filter(Boolean).join(' · ');
-  // Lightroom: Title + keywords (cat:… spot:… ac:… reg:… op:… place:… featured, or plain category/spot names)
+  // Lightroom: Title, Caption (story) and keywords (cat: spot: ac: reg: op: place:, featured / featured:web / featured:phone,
+  // or plain category and spot names)
   const kw = fromKeywords([...list(ex['subject']), ...list(ex['Keywords'])], categories);
   const title = text(ex['title']) || text(ex['ObjectName']) || name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+  const feat = kw['featured'] ?? '', both = feat === 'yes';
   const draft: Draft = {
-    title, ac: kw['ac'] ?? '', reg: kw['reg'] ?? '', op: kw['op'] ?? '',
+    title, story: text(ex['description']) || text(ex['ImageDescription']), ac: kw['ac'] ?? '', reg: kw['reg'] ?? '', op: kw['op'] ?? '',
     cat: kw['cat'] ?? '', spot: (kw['spot'] ?? '').toUpperCase(), place: kw['place'] ?? '',
-    date, featured: kw['featured'] === 'yes'
+    date, web: both || feat === 'web' ? CENTER : '', phone: both || feat === 'phone' ? CENTER : ''
   };
   return { camera, exposure, draft };
 }
@@ -79,6 +86,7 @@ function fromKeywords(kws: string[], categories: string[]): Record<string, strin
       const [key, ...rest] = k.split(':');
       const kk = key.trim().toLowerCase();
       if (['cat', 'spot', 'ac', 'reg', 'op', 'place'].includes(kk)) out[kk] = rest.join(':').trim();
+      else if (kk === 'featured') out['featured'] = rest.join(':').trim().toLowerCase();
     } else if (low === 'featured') out['featured'] = 'yes';
     else {
       const c = categories.find(x => x.toLowerCase() === low);

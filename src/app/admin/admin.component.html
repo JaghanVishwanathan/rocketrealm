@@ -51,12 +51,35 @@
               @if (u.status === 'error') { <p class="err">{{ u.error }}</p> }
               @if (u.dupOf) { <p class="err">Already on the site as {{ u.dupOf }}. It will be skipped.</p> }
               @if (u.status === 'ready' && !u.dupOf) {
-                <ng-container *ngTemplateOutlet="form; context: { $implicit: u.draft, k: 'u' + u.key }" />
+                <ng-container *ngTemplateOutlet="form; context: { $implicit: u.draft, k: 'u' + u.key, src: u.proc!.preview, ratio: u.proc!.w / u.proc!.h }" />
                 <p class="mono meta">{{ u.proc!.w }}×{{ u.proc!.h }} · {{ u.proc!.camera || 'no camera data' }}{{ u.proc!.exposure ? ' · ' + u.proc!.exposure : '' }}</p>
               }
             </div>
           </article>
         }
+      </section>
+
+      <!-- ===== opening slideshow ===== -->
+      <section class="sec-a">
+        <div class="eyebrow">Opening slideshow</div>
+        <p class="note">Pick photos for web and phone separately with the Web and Phone buttons below. In a photo's Edit form, drag inside its preview to choose what stays in frame. The site shows up to {{ slidesMax }} per device, newest first. With no phone picks, phones show the web ones.</p>
+        <div class="ss-sum">
+          @for (dev of devices; track dev) {
+            <div class="ss-row" [class.ph]="dev === 'phone'">
+              <div class="ss-row-h"><b>{{ dev === 'web' ? 'Web' : 'Phone' }}</b>
+                <span class="note">{{ picks(dev).length }} of max {{ slidesMax }}</span>
+                @if (picks(dev).length > slidesMax) { <span class="err">Only the first {{ slidesMax }} are shown.</span> }
+              </div>
+              <div class="ss-strip">
+                @for (s of picks(dev); track s.key; let i = $index) {
+                  <button class="mini" type="button" [class.over]="i >= slidesMax" [disabled]="s.isNew" (click)="openEdit(s.id)" [title]="s.title">
+                    <img [src]="s.src" alt="" [style.object-position]="s.pos"><span>{{ s.isNew ? 'NEW' : s.id }}</span>
+                  </button>
+                } @empty { <p class="note">{{ dev === 'web' ? 'None picked: the site shows the newest landscape photos.' : 'None picked: phones show the web picks.' }}</p> }
+              </div>
+            </div>
+          }
+        </div>
       </section>
 
       <!-- ===== library ===== -->
@@ -65,14 +88,17 @@
           <input class="in search" type="search" [(ngModel)]="q" placeholder="Search id, title, aircraft…" aria-label="Search photos"></div>
         <div class="lib">
           @for (p of library(); track p.id) {
-            <div class="item" [class.del]="deletes().has(p.id)" [class.open]="editing() === p.id">
+            <div class="item" [id]="'item-' + p.id" [class.del]="deletes().has(p.id)" [class.open]="editing() === p.id">
               <div class="line">
                 <img class="th" [src]="thumb(p)" alt="" loading="lazy" [style.background]="p.c">
                 <span class="mono id">{{ p.id }}</span>
                 <span class="t">{{ view(p).title }}<i>{{ view(p).cat }}{{ view(p).spot ? ' · ' + view(p).spot : '' }}</i></span>
                 @if (isEdited(p)) { <span class="tag">edited</span> }
                 @if (deletes().has(p.id)) { <span class="tag red">will be deleted</span> }
-                <button class="star" [class.on]="view(p).featured" (click)="toggleFeatured(p)" [attr.aria-pressed]="view(p).featured" [title]="view(p).featured ? 'In the opening slideshow' : 'Not in the slideshow'" aria-label="Featured">★</button>
+                <span class="devs" role="group" aria-label="Opening slideshow">
+                  <button class="dev" [class.on]="!!view(p).web" (click)="toggleDevice(p, 'web')" [attr.aria-pressed]="!!view(p).web" title="Opening slideshow on web">Web</button>
+                  <button class="dev" [class.on]="!!view(p).phone" (click)="toggleDevice(p, 'phone')" [attr.aria-pressed]="!!view(p).phone" title="Opening slideshow on phones">Phone</button>
+                </span>
                 <button class="x" (click)="toggleEdit(p)">{{ editing() === p.id ? 'Done' : 'Edit' }}</button>
                 @if (deletes().has(p.id)) { <button class="x" (click)="toggleDelete(p.id)">Undo</button> }
                 @else if (confirmDel() === p.id) { <button class="x red" (click)="toggleDelete(p.id)">Delete {{ p.id }}?</button><button class="x" (click)="confirmDel.set(null)">Keep</button> }
@@ -80,7 +106,7 @@
               </div>
               @if (editing() === p.id) {
                 <div class="edit">
-                  <ng-container *ngTemplateOutlet="form; context: { $implicit: edits()[p.id], k: p.id }" />
+                  <ng-container *ngTemplateOutlet="form; context: { $implicit: edits()[p.id], k: p.id, src: thumb(p), ratio: p.w / p.h }" />
                   @if (isEdited(p)) { <button class="x" (click)="revert(p)">Revert changes</button> }
                 </div>
               }
@@ -112,9 +138,10 @@
 </div>
 
 <!-- the details form, shared by new uploads and edits -->
-<ng-template #form let-d let-k="k">
+<ng-template #form let-d let-k="k" let-src="src" let-ratio="ratio">
   <div class="f">
     <label class="w2"><span>Title *</span><input class="in" [(ngModel)]="d.title" [attr.name]="k + 'title'" [class.bad]="!d.title.trim()"></label>
+    <label class="w3"><span>Story</span><textarea class="in ta" rows="2" [(ngModel)]="d.story" [attr.name]="k + 'story'" placeholder="One line about the moment, shown in the photo viewer (optional)"></textarea></label>
     <label><span>Category *</span><input class="in" [(ngModel)]="d.cat" [attr.name]="k + 'cat'" [attr.list]="k + 'cats'" [class.bad]="!d.cat.trim()" placeholder="Airshows…">
       <datalist [id]="k + 'cats'">@for (c of categories(); track c) { <option [value]="c"></option> }</datalist></label>
     <label><span>Spot</span>
@@ -124,6 +151,34 @@
     <label><span>Registration</span><input class="in" [(ngModel)]="d.reg" [attr.name]="k + 'reg'" placeholder="A6-EOE"></label>
     <label><span>Operator</span><input class="in" [(ngModel)]="d.op" [attr.name]="k + 'op'" placeholder="Emirates"></label>
     <label><span>Date taken</span><input class="in" type="date" [(ngModel)]="d.date" [attr.name]="k + 'date'"></label>
-    <label class="chk"><input type="checkbox" [(ngModel)]="d.featured" [attr.name]="k + 'feat'"><span>Show in the opening slideshow</span></label>
+    <div class="ss">
+      <div class="ss-h"><span class="lbl">Opening slideshow</span>
+        <label class="tg"><input type="checkbox" [ngModel]="!!d.web" (ngModelChange)="setDevice(d, 'web', $event)" [attr.name]="k + 'web'"><span>Web</span></label>
+        <label class="tg"><input type="checkbox" [ngModel]="!!d.phone" (ngModelChange)="setDevice(d, 'phone', $event)" [attr.name]="k + 'phone'"><span>Phone</span></label>
+      </div>
+      @if (d.web || d.phone) {
+        <div class="ss-b">
+          @for (dev of devices; track dev) {
+            @if (d[dev]) {
+              <div class="ss-dev" [class.ph]="dev === 'phone'">
+                <div class="frame" tabindex="0" [attr.aria-label]="(dev === 'web' ? 'Web' : 'Phone') + ' crop: drag or use the arrow keys to move it'"
+                     (pointerdown)="pan($event, d, dev, ratio)" (keydown)="nudge($event, d, dev)">
+                  <img [src]="src" alt="" draggable="false" [style.object-position]="d[dev]">
+                  <div class="fr-scrim"></div>
+                  <div class="fr-title"><b>ROCKET</b><b>REALM</b></div>
+                </div>
+                <div class="ss-ctl">
+                  <span class="mono">{{ dev === 'web' ? 'WEB' : 'PHONE' }} · {{ d[dev] }}</span>
+                  <div class="align" role="group" aria-label="Align">
+                    @for (g of grid; track g.v) { <button type="button" [class.on]="isPos(d, dev, g.v)" (click)="d[dev] = g.v" [attr.aria-label]="'Align ' + g.v"></button> }
+                  </div>
+                </div>
+              </div>
+            }
+          }
+        </div>
+        <p class="note">Drag inside a preview to choose what stays in frame. The title sits at the bottom left, so keep the subject clear of it.</p>
+      }
+    </div>
   </div>
 </ng-template>

@@ -20,7 +20,17 @@ export class DepartureBoardComponent implements AfterViewInit, OnDestroy {
   readonly rows = computed(() => this.store.list().slice(this.page() * SITE.boardPerPage, (this.page() + 1) * SITE.boardPerPage));
   private iv?: ReturnType<typeof setInterval>;
 
-  from = (p: Photo) => p.spot || (p.place ? p.place.slice(0, 4).toUpperCase() : '----');
+  /** Where it was shot: the city for a home spot, otherwise the place (an airshow, a city). */
+  from = (p: Photo) => (SITE.spots[p.spot]?.city || p.spot || p.place || '').toUpperCase();
+
+  /** Optional columns show only when at least one listed photo has a value for them. */
+  readonly cols = computed(() => {
+    const l = this.store.list(), has = (f: (p: Photo) => string) => l.some(p => !!f(p));
+    const c = { date: has(p => p.date), ac: has(p => p.ac), reg: has(p => p.reg), op: has(p => p.op), from: has(this.from) };
+    const grid = [c.date && '96px', '84px', 'minmax(0,1.4fr)', c.ac && 'minmax(0,.8fr)', c.reg && '96px',
+      c.op && 'minmax(0,1fr)', c.from && 'minmax(0,.9fr)', '130px', '20px'].filter(Boolean).join(' ');
+    return { ...c, grid };
+  });
   pad = (n: number) => String(n).padStart(2, '0');
 
   go(d: number) {

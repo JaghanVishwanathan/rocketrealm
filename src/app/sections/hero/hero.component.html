@@ -1,13 +1,14 @@
 <section class="hero" id="top" aria-label="RocketRealm">
   <div>
-    @for (p of slides(); track p.id; let i = $index) {
-      <img class="slide" decoding="async" [class.on]="i === si()" [src]="full(p)" [alt]="p.title" [attr.loading]="i ? 'lazy' : null" [attr.fetchpriority]="i ? null : 'high'">
+    @for (s of slides(); track s.p.id + phone(); let i = $index) {
+      <img class="slide" decoding="async" [class.on]="i === si()" [src]="full(s.p)" [srcset]="srcset(s.p)" [attr.sizes]="s.sizes" [style.object-position]="s.pos" [alt]="s.p.title" [attr.loading]="i ? 'lazy' : null" [attr.fetchpriority]="i ? null : 'high'">
     }
   </div>
   <div class="scrim"></div>
+  <div class="title-scrim"></div>
   <div class="hero-in wrap">
     <div>
-      <h1 class="sr">RocketRealm — aviation photography by Jaghan Vishwanathan</h1>
+      <h1 class="sr">RocketRealm, aviation photography by Jaghan Vishwanathan</h1>
       <div class="board-word grad" aria-hidden="true"><div #w1></div><div #w2></div></div>
       <p class="byline" [class.on]="landed()">Capturing the beauty of flight, <span>one shot at a time.</span></p>
     </div>
@@ -15,7 +16,7 @@
       <div class="now-id" #nowId></div>
       <div class="now-t">{{ cur()?.title }}</div>
       <div class="now-s">{{ cur() ? sub(cur()!) : '' }}</div>
-      <div class="bars" #bars>@for (p of slides(); track p.id) {<span><i></i></span>}</div>
+      <div class="bars" #bars>@for (s of slides(); track s.p.id + phone()) {<span><i></i></span>}</div>
     </a>
   </div>
 </section>
